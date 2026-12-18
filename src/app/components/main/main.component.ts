@@ -79,6 +79,10 @@ export class MainComponent {
   readonly contributions = contributions;
   readonly education = education;
   readonly year = new Date().getFullYear();
+  /** Current time in Karachi, shown in the footer and refreshed every 30 seconds. */
+  readonly localTime = signal(this.karachiTime());
+  /** True for a moment after the footer's copy button puts the email on the clipboard. */
+  readonly copied = signal(false);
 
   /** About text split into words, each with its position in the whole text (0 to 1) for the scroll highlight. */
   readonly aboutWords = (() => {
@@ -101,15 +105,11 @@ export class MainComponent {
   readonly stage = signal(0);
   /** False when WebGL is unavailable; the page then shows a static backdrop. */
   readonly sceneReady = signal(false);
-  /** File name shown in the status bar: the one the 3D editor is typing for this section. */
-  readonly activeFile = computed(() => codeSnippets[this.navItems.findIndex((item) => item.id === this.activeSection())]?.file ?? '');
 
   /** Command palette (Ctrl+K): jump to a section or run a quick action. */
   readonly paletteOpen = signal(false);
   readonly query = signal('');
   readonly picked = signal(0);
-  /** How many 3D keys the visitor has pressed; shown in the status bar. */
-  readonly keysPressed = signal(0);
   readonly commands = computed<Command[]>(() => {
     const win = this.document.defaultView!;
     const all: Command[] = [
@@ -126,10 +126,10 @@ export class MainComponent {
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('scene');
   private readonly anchor = viewChild.required<ElementRef<HTMLElement>>('sceneAnchor');
+  private readonly siteFooter = viewChild.required<ElementRef<HTMLElement>>('siteFooter');
   private readonly process = viewChild.required<ElementRef<HTMLElement>>('process');
   private readonly gallery = viewChild.required<ElementRef<HTMLElement>>('gallery');
   private readonly track = viewChild.required<ElementRef<HTMLElement>>('track');
-  private readonly position = viewChild.required<ElementRef<HTMLElement>>('position');
   private readonly galleryCount = viewChild.required<ElementRef<HTMLElement>>('galleryCount');
   private readonly cursorRing = viewChild.required<ElementRef<HTMLElement>>('cursorRing');
   private readonly paletteInput = viewChild<ElementRef<HTMLInputElement>>('paletteInput');
@@ -144,6 +144,9 @@ export class MainComponent {
   private galleryTravel = 0;
   /** Scroll position that trails the real one; scroll-driven motion follows it so it glides instead of stepping. */
   private smoothY = 0;
+  /** How far the 3D layer is shifted up and shrunk so it stays in the space above the footer. */
+  private sceneLift = 0;
+  private sceneScale = 1;
   private gliding = false;
   private reduced = false;
 
@@ -151,10 +154,36 @@ export class MainComponent {
     // The palette's field exists only while it is open; focus it as soon as it is rendered.
     effect(() => this.paletteInput()?.nativeElement.focus());
     afterNextRender(() => this.zone.runOutsideAngular(() => this.init()));
+    afterNextRender(() => {
+      const timer = setInterval(() => this.localTime.set(this.karachiTime()), 30_000);
+      this.destroyRef.onDestroy(() => clearInterval(timer));
+    });
   }
 
   toggleMenu(): void {
     this.menuOpen.update((open) => !open);
+  }
+
+  /** Pointer position in the 3D layer's own -1..1 space, undoing the shift and shrink above the footer. */
+  private scenePoint(e: PointerEvent): [number, number] {
+    const win = this.document.defaultView!;
+    const w = win.innerWidth;
+    const h = win.innerHeight;
+    const x = (e.clientX - w / 2) / this.sceneScale + w / 2;
+    const y = (e.clientY - (h - this.sceneLift) / 2) / this.sceneScale + h / 2;
+    return [(x / w) * 2 - 1, (y / h) * 2 - 1];
+  }
+
+  copyEmail(): void {
+    const win = this.document.defaultView;
+    void win?.navigator.clipboard?.writeText(this.profile.email).then(() => {
+      this.copied.set(true);
+      win.setTimeout(() => this.copied.set(false), 1800);
+    });
+  }
+
+  private karachiTime(): string {
+    return new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Karachi', hour: 'numeric', minute: '2-digit' }).format(new Date());
   }
 
   goTo(event: Event, id: string): void {
@@ -245,7 +274,7 @@ export class MainComponent {
     };
     const root = this.document.documentElement;
     const onPointer = (e: PointerEvent) => {
-      this.field?.setPointer((e.clientX / win.innerWidth) * 2 - 1, (e.clientY / win.innerHeight) * 2 - 1);
+      this.field?.setPointer(...this.scenePoint(e));
       // A soft light in the backdrop follows the pointer.
       root.style.setProperty('--px', `${e.clientX}px`);
       root.style.setProperty('--py', `${e.clientY}px`);
@@ -254,8 +283,7 @@ export class MainComponent {
     // on a link, button or field presses the key under the pointer.
     const onPress = (e: PointerEvent) => {
       if ((e.target as HTMLElement).closest('a, button, input, [role="dialog"]')) return;
-      const pressed = this.field?.press((e.clientX / win.innerWidth) * 2 - 1, (e.clientY / win.innerHeight) * 2 - 1);
-      if (pressed) this.zone.run(() => this.keysPressed.update((count) => count + 1));
+      this.field?.press(...this.scenePoint(e));
     };
     const onVisibility = () => (this.document.hidden ? this.field?.stop() : this.field?.start());
     const onBreakpoint = () => {
@@ -274,15 +302,30 @@ export class MainComponent {
     if (!reduced && win.matchMedia('(hover: hover) and (pointer: fine)').matches) {
       const target = { x: -100, y: -100 };
       const at = { x: -100, y: -100 };
-      const follow = () => {
-        at.x += (target.x - at.x) * 0.2;
-        at.y += (target.y - at.y) * 0.2;
+      // Time-based easing so the ring keeps up the same way at 60, 120 or 144 Hz.
+      let last = 0;
+      const follow = (now: number) => {
+        const dt = last ? Math.min((now - last) / 1000, 0.05) : 1 / 60;
+        last = now;
+        const k = 1 - Math.exp(-dt * 38);
+        at.x += (target.x - at.x) * k;
+        at.y += (target.y - at.y) * k;
         ring.style.transform = `translate3d(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px, 0)`;
-        ringLoop = Math.abs(target.x - at.x) + Math.abs(target.y - at.y) > 0.3 ? requestAnimationFrame(follow) : 0;
+        if (Math.abs(target.x - at.x) + Math.abs(target.y - at.y) > 0.3) {
+          ringLoop = requestAnimationFrame(follow);
+        } else {
+          ringLoop = 0;
+          last = 0;
+        }
       };
       const onRingMove = (e: PointerEvent) => {
         target.x = e.clientX;
         target.y = e.clientY;
+        // First appearance: start at the pointer instead of sliding in from the corner.
+        if (!ring.classList.contains('is-on')) {
+          at.x = target.x;
+          at.y = target.y;
+        }
         ring.classList.add('is-on');
         ring.classList.toggle('is-over', !!(e.target as HTMLElement).closest?.('a, button, input, .chip, [role="option"]'));
         if (!ringLoop) ringLoop = requestAnimationFrame(follow);
@@ -379,10 +422,19 @@ export class MainComponent {
     );
     this.field?.setProgress(progress);
 
-    // Page progress: the bar under the header and the position in the status bar.
+    // The 3D layer is fixed to the window, so the solid footer would slide over it. On wide screens
+    // push the layer up by however much of the footer is showing, so the editor rides up with the page.
+    // On wide screens, once the footer shows, centre the layer in the space above it and shrink it to fit.
+    const footerTop = this.siteFooter().nativeElement.getBoundingClientRect().top;
+    const lift = box.width > 0 ? 0 : Math.min(Math.max(0, vh - footerTop), vh * 0.6);
+    this.sceneLift = lift;
+    this.sceneScale = Math.max((vh - lift) / vh, 0.4);
+    this.canvas().nativeElement.style.transform =
+      lift > 0 ? `translate3d(0, ${(-lift / 2).toFixed(1)}px, 0) scale(${this.sceneScale.toFixed(4)})` : '';
+
+    // Page progress: the bar under the header.
     const page = clamp01(this.smoothY / Math.max(pageHeight - vh, 1));
     this.document.documentElement.style.setProperty('--page', page.toFixed(4));
-    this.position().nativeElement.textContent = `${Math.round(page * 100)}%`;
 
     // Everything below first reads all positions, then writes all styles. Mixing the two would make
     // the browser recalculate layout once per element on every frame.
