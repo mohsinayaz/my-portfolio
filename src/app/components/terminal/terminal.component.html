@@ -1,0 +1,33 @@
+<!-- Clicking anywhere in the window puts the caret in the prompt -->
+<div class="terminal" (click)="focus(prompt)">
+  <div class="browser-bar">
+    <span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="browser-url">mohsin&#64;portfolio: ~</span>
+  </div>
+  <div #screen class="terminal-screen" role="log" aria-live="polite" aria-label="Terminal output">
+    @for (line of lines(); track $index) {
+      @if (line.kind === 'in') {
+        <p><span class="text-glow">$</span> {{ line.text }}</p>
+      } @else if (line.href) {
+        <p><a class="text-link" [href]="line.href" target="_blank" rel="noopener" (click)="$event.stopPropagation()">{{ line.text }}</a></p>
+      } @else {
+        <p class="text-mist">{{ line.text }}</p>
+      }
+    }
+  </div>
+  <label class="terminal-prompt">
+    <span class="text-glow" aria-hidden="true">$</span>
+    <span class="sr-only">Type a command, for example help</span>
+    <input
+      #prompt
+      type="text"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      placeholder="help"
+      (keydown.enter)="submit(prompt)"
+      (keydown.arrowup)="recall($event, prompt, -1)"
+      (keydown.arrowdown)="recall($event, prompt, 1)"
+    />
+  </label>
+</div>

@@ -1,973 +1,351 @@
-﻿
-<!-- Header Section -->
-<header
-  class="w-full py-5 fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-xl shadow-lg border-b border-gray-200/50"
+<div class="backdrop" aria-hidden="true">
+  <canvas #scene [class.is-ready]="sceneReady()"></canvas>
+</div>
+
+<a
+  href="#about"
+  class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-hot focus:px-4 focus:py-2 focus:text-ink"
+  (click)="goTo($event, 'about')"
+  >Skip to content</a
 >
-  <div class="container mx-auto flex justify-between items-center px-6 max-w-7xl">
-    <!-- Logo and Name -->
-    <div
-      class="flex items-center cursor-pointer transition-all duration-300 hover:scale-105 group"
-      (click)="scrollToSection($event, 'main')"
-    >
-      <div class="relative">
-        <img src="/logo.png" width="48" height="48" class="mr-4 drop-shadow-sm group-hover:drop-shadow-md transition-all duration-300" />
-      </div>
-      <div>
-        <h1 class="text-3xl font-bold bg-gradient-to-r from-orange-500 via-pink-500 to-red-500 text-transparent bg-clip-text group-hover:from-orange-600 group-hover:via-pink-600 group-hover:to-red-600 transition-all duration-300">
-          Mohsin Ayaz
-        </h1>
-        <p class="text-sm text-gray-600 font-medium -mt-1 opacity-80 group-hover:opacity-100 transition-opacity duration-300">
-          Frontend Developer
-        </p>
-      </div>
-    </div>
 
-    <!-- Hamburger Menu for Mobile -->
-    <div class="lg:hidden flex items-center">
-      <button
-        (click)="toggleMenu()"
-        class="relative p-3 rounded-xl text-gray-700 hover:text-orange-500 hover:bg-orange-50 transition-all duration-300 group"
-      >
-        <div class="w-6 h-6 flex flex-col justify-center items-center">
-          <span class="block w-5 h-0.5 bg-current transition-all duration-300 group-hover:w-6" [class.rotate-45]="isMenuOpen" [class.translate-y-1]="isMenuOpen"></span>
-          <span class="block w-5 h-0.5 bg-current mt-1 transition-all duration-300 group-hover:opacity-0" [class.opacity-0]="isMenuOpen"></span>
-          <span class="block w-5 h-0.5 bg-current mt-1 transition-all duration-300 group-hover:w-6" [class.-rotate-45]="isMenuOpen" [class.-translate-y-1]="isMenuOpen"></span>
-        </div>
+<header class="fixed inset-x-0 top-0 z-40 transition-colors duration-300" [class.surface]="scrolled() || menuOpen()">
+  <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
+    <a href="#home" class="font-mono text-[1.05rem] font-bold text-foam" (click)="goTo($event, 'home')" [attr.aria-label]="profile.name">
+      <span class="text-glow" aria-hidden="true">&lt;</span>MohsinAyaz<span class="text-glow" aria-hidden="true"> /&gt;</span>
+    </a>
+
+    <nav class="hidden items-center gap-0.5 lg:flex" aria-label="Sections">
+      @for (item of navItems.slice(1); track item.id) {
+        <a
+          [href]="'#' + item.id"
+          class="nav-link rounded-full px-3 py-1.5 text-[0.95rem] transition-colors hover:text-foam"
+          [class.text-hot]="activeSection() === item.id"
+          [class.text-mist]="activeSection() !== item.id"
+          [attr.aria-current]="activeSection() === item.id ? 'true' : null"
+          (click)="goTo($event, item.id)"
+          >{{ item.label }}</a
+        >
+      }
+      <button type="button" class="palette-hint ml-2" (click)="openPalette()" aria-label="Open command palette">
+        <span>Search</span><kbd>Ctrl K</kbd>
       </button>
-    </div>
-
-    <!-- Desktop Navigation -->
-    <nav class="hidden lg:flex">
-      <ul class="flex space-x-2">
-        <li>
-          <a
-            class="relative px-4 py-2.5 rounded-xl text-gray-700 hover:text-orange-500 font-medium transition-all duration-300 hover:bg-orange-50 group"
-            href="#main"
-            (click)="scrollToSection($event, 'main')"
-          >
-            <span class="relative z-10">Home</span>
-            <div class="absolute inset-0 bg-gradient-to-r from-orange-100 to-pink-100 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-          </a>
-        </li>
-        <li>
-          <a
-            class="relative px-4 py-2.5 rounded-xl text-gray-700 hover:text-orange-500 font-medium transition-all duration-300 hover:bg-orange-50 group"
-            href="#about"
-            (click)="scrollToSection($event, 'about')"
-          >
-            <span class="relative z-10">About</span>
-            <div class="absolute inset-0 bg-gradient-to-r from-orange-100 to-pink-100 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-          </a>
-        </li>
-        <li>
-          <a
-            class="relative px-4 py-2.5 rounded-xl text-gray-700 hover:text-orange-500 font-medium transition-all duration-300 hover:bg-orange-50 group"
-            href="#projects"
-            (click)="scrollToSection($event, 'projects')"
-          >
-            <span class="relative z-10">Projects</span>
-            <div class="absolute inset-0 bg-gradient-to-r from-orange-100 to-pink-100 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-          </a>
-        </li>
-        <li>
-          <a
-            class="relative px-4 py-2.5 rounded-xl text-gray-700 hover:text-orange-500 font-medium transition-all duration-300 hover:bg-orange-50 group"
-            href="#skills"
-            (click)="scrollToSection($event, 'skills')"
-          >
-            <span class="relative z-10">Skills</span>
-            <div class="absolute inset-0 bg-gradient-to-r from-orange-100 to-pink-100 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-          </a>
-        </li>
-        <li>
-          <a
-            class="relative px-4 py-2.5 rounded-xl text-gray-700 hover:text-orange-500 font-medium transition-all duration-300 hover:bg-orange-50 group"
-            href="#open-source"
-            (click)="scrollToSection($event, 'open-source')"
-          >
-            <span class="relative z-10">Open Source</span>
-            <div class="absolute inset-0 bg-gradient-to-r from-orange-100 to-pink-100 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-          </a>
-        </li>
-        <li>
-          <a
-            class="relative px-4 py-2.5 rounded-xl text-gray-700 hover:text-orange-500 font-medium transition-all duration-300 hover:bg-orange-50 group"
-            href="#experience"
-            (click)="scrollToSection($event, 'experience')"
-          >
-            <span class="relative z-10">Experience</span>
-            <div class="absolute inset-0 bg-gradient-to-r from-orange-100 to-pink-100 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-          </a>
-        </li>
-        <li>
-          <a
-            class="relative px-4 py-2.5 rounded-xl text-gray-700 hover:text-orange-500 font-medium transition-all duration-300 hover:bg-orange-50 group"
-            href="#education"
-            (click)="scrollToSection($event, 'education')"
-          >
-            <span class="relative z-10">Education</span>
-            <div class="absolute inset-0 bg-gradient-to-r from-orange-100 to-pink-100 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-          </a>
-        </li>
-        <li>
-          <a
-            class="relative px-4 py-2.5 rounded-xl text-gray-700 hover:text-orange-500 font-medium transition-all duration-300 hover:bg-orange-50 group"
-            href="#contact"
-            (click)="scrollToSection($event, 'contact')"
-          >
-            <span class="relative z-10">Contact</span>
-            <div class="absolute inset-0 bg-gradient-to-r from-orange-100 to-pink-100 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-          </a>
-        </li>
-      </ul>
+      <a appMagnet [href]="profile.cv" target="_blank" rel="noopener" class="btn btn-quiet ml-2 !min-h-0 !py-2"><span>Download CV</span><svg class="btn-icon is-down" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg></a>
     </nav>
 
-    <!-- Mobile Navigation (hidden by default) -->
-    <nav
-      *ngIf="isMenuOpen"
-      class="lg:hidden absolute top-full left-0 right-0 bg-white/95 backdrop-blur-xl shadow-xl p-6 z-50 border-t border-gray-200/50 animate-in slide-in-from-top-2 duration-300"
+    <button
+      type="button"
+      class="flex h-11 w-11 items-center justify-center rounded-full text-foam lg:hidden"
+      [attr.aria-expanded]="menuOpen()"
+      aria-controls="mobile-menu"
+      (click)="toggleMenu()"
     >
-      <ul class="flex flex-col space-y-1">
-        <li>
-          <a
-            href="#main"
-            class="block w-full text-left px-4 py-3 rounded-xl text-gray-700 hover:text-orange-500 hover:bg-orange-50 transition-all duration-300 font-medium"
-            (click)="scrollToSection($event, 'main', true)"
-          >
-            <i class="fas fa-home mr-3 text-gray-400"></i>
-            Home
-          </a>
-        </li>
-        <li>
-          <a
-            href="#about"
-            class="block w-full text-left px-4 py-3 rounded-xl text-gray-700 hover:text-orange-500 hover:bg-orange-50 transition-all duration-300 font-medium"
-            (click)="scrollToSection($event, 'about', true)"
-          >
-            <i class="fas fa-user mr-3 text-gray-400"></i>
-            About
-          </a>
-        </li>
-        <li>
-          <a
-            href="#projects"
-            class="block w-full text-left px-4 py-3 rounded-xl text-gray-700 hover:text-orange-500 hover:bg-orange-50 transition-all duration-300 font-medium"
-            (click)="scrollToSection($event, 'projects', true)"
-          >
-            <i class="fas fa-code mr-3 text-gray-400"></i>
-            Projects
-          </a>
-        </li>
-        <li>
-          <a
-            href="#skills"
-            class="block w-full text-left px-4 py-3 rounded-xl text-gray-700 hover:text-orange-500 hover:bg-orange-50 transition-all duration-300 font-medium"
-            (click)="scrollToSection($event, 'skills', true)"
-          >
-            <i class="fas fa-tools mr-3 text-gray-400"></i>
-            Skills
-          </a>
-        </li>
-        <li>
-          <a
-            href="#open-source"
-            class="block w-full text-left px-4 py-3 rounded-xl text-gray-700 hover:text-orange-500 hover:bg-orange-50 transition-all duration-300 font-medium"
-            (click)="scrollToSection($event, 'open-source', true)"
-          >
-            <i class="fab fa-github mr-3 text-gray-400"></i>
-            Open Source
-          </a>
-        </li>
-        <li>
-          <a
-            href="#experience"
-            class="block w-full text-left px-4 py-3 rounded-xl text-gray-700 hover:text-orange-500 hover:bg-orange-50 transition-all duration-300 font-medium"
-            (click)="scrollToSection($event, 'experience', true)"
-          >
-            <i class="fas fa-briefcase mr-3 text-gray-400"></i>
-            Experience
-          </a>
-        </li>
-        <li>
-          <a
-            href="#education"
-            class="block w-full text-left px-4 py-3 rounded-xl text-gray-700 hover:text-orange-500 hover:bg-orange-50 transition-all duration-300 font-medium"
-            (click)="scrollToSection($event, 'education', true)"
-          >
-            <i class="fas fa-graduation-cap mr-3 text-gray-400"></i>
-            Education
-          </a>
-        </li>
-        <li>
-          <a
-            href="#contact"
-            class="block w-full text-left px-4 py-3 rounded-xl text-gray-700 hover:text-orange-500 hover:bg-orange-50 transition-all duration-300 font-medium"
-            (click)="scrollToSection($event, 'contact', true)"
-          >
-            <i class="fas fa-envelope mr-3 text-gray-400"></i>
-            Contact
-          </a>
-        </li>
-      </ul>
-    </nav>
+      <span class="sr-only">{{ menuOpen() ? 'Close menu' : 'Open menu' }}</span>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        @if (menuOpen()) {
+          <path d="M6 6l12 12M18 6L6 18" />
+        } @else {
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        }
+      </svg>
+    </button>
   </div>
+  <!-- Fills from left to right with the scroll position. -->
+  <div class="page-progress" aria-hidden="true"></div>
+
+  @if (menuOpen()) {
+    <nav id="mobile-menu" class="border-t border-line px-5 pb-6 pt-2 lg:hidden" aria-label="Sections">
+      @for (item of navItems.slice(1); track item.id) {
+        <a
+          [href]="'#' + item.id"
+          class="block border-b border-line/60 py-3.5 font-display text-xl font-semibold"
+          [class.text-hot]="activeSection() === item.id"
+          (click)="goTo($event, item.id)"
+          >{{ item.label }}</a
+        >
+      }
+      <button type="button" class="btn btn-quiet mt-5 w-full" (click)="openPalette()">Search commands</button>
+      <a [href]="profile.cv" target="_blank" rel="noopener" class="btn btn-primary mt-3 w-full">Download CV</a>
+    </nav>
+  }
 </header>
 
-
-<!-- Hero Section -->
-<section
-  id="main"
-  class="relative w-full bg-[#0f1731] text-white flex items-start justify-center pt-28 pb-20 sm:pt-32 sm:pb-24"
->
-  <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(108,99,255,0.24),_transparent_18%),radial-gradient(circle_at_bottom_right,_rgba(255,77,126,0.22),_transparent_16%)] pointer-events-none"></div>
-  <div class="absolute inset-0 bg-[linear-gradient(135deg,_rgba(33,37,74,0.88),_rgba(18,24,57,0.92)_55%,_rgba(255,93,139,0.08))]"></div>
-  <div class="absolute inset-0 bg-[radial-gradient(circle,_rgba(255,255,255,0.04),_transparent_35%)]"></div>
-
-  <div class="relative z-10 max-w-6xl mx-auto py-12 px-4 sm:px-6 sm:py-6 w-full">
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 md:gap-12 items-start">
-      <div class="flex flex-col justify-center text-center lg:text-left">
-        <div class="inline-flex items-center justify-center lg:justify-start gap-3 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs sm:text-sm text-white/80 tracking-[0.35em] mb-4 sm:mb-6 backdrop-blur-sm">
-          <span class="h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-[#ff4d7e] shadow-[0_0_16px_rgba(255,77,126,0.5)]"></span>
-          Senior Software Engineer
-        </div>
-        <div class="lg:hidden mb-6 mt-4 rounded-[24px] sm:rounded-[34px] overflow-hidden border border-white/15 bg-white/5">
-          <img
-                src="/picture4.png"
-                alt="Mohsin Ayaz"
-                class="h-[420px] w-full object-cover"
-              />
-        </div>
-        <h1 class="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black leading-tight tracking-[-0.04em] max-w-3xl mx-auto lg:mx-0" data-aos="fade-up">
-          Crafting premium digital products<br />with speed, polish, and impact.
-        </h1>
-        <p class="mt-4 sm:mt-6 md:mt-8 text-base sm:text-lg md:text-xl text-white/80 max-w-2xl mx-auto lg:mx-0" data-aos="fade-up" data-aos-delay="100">
-          I build polished front-end experiences with Angular, React, Vue, and modern design systems that help brands stand out online.
-        </p>
-        <div class="mt-6 sm:mt-12 md:mt-10 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 sm:gap-4" data-aos="fade-up" data-aos-delay="200">
-          <button
-            class="sm:mt-10 inline-flex items-center justify-center rounded-full bg-white text-[#ff4d7e] font-semibold px-6 sm:px-8 py-3 sm:py-4 text-sm sm:text-base shadow-[0_24px_70px_rgba(255,77,126,0.18)] hover:scale-[1.02] transition-transform duration-300 w-full sm:w-auto"
-            (click)="downloadResume()"
-          >
-            Download Resume
-          </button>
-          <a
-            href="#projects"
-            class="sm:mt-10 inline-flex items-center justify-center rounded-full border border-white/80 bg-white/10 text-white font-semibold px-6 sm:px-8 py-3 sm:py-4 text-sm sm:text-base hover:bg-white/20 transition-all duration-300 w-full sm:w-auto"
-            (click)="scrollToSection($event, 'projects')"
-          >
-            View My Work
-          </a>
-        </div>
-        <div class="mt-8 sm:mt-10 grid grid-cols-2 gap-3 sm:gap-4 max-w-sm sm:max-w-md mx-auto lg:mx-0">
-          <div class="rounded-[16px] sm:rounded-[24px] border border-white/10 bg-white/7 p-3 sm:p-5 backdrop-blur-md">
-            <p class="text-xs sm:text-sm text-white/70">Projects Delivered</p>
-            <p class="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-white">12+</p>
-          </div>
-          <div class="rounded-[16px] sm:rounded-[24px] border border-white/10 bg-white/7 p-3 sm:p-5 backdrop-blur-md">
-            <p class="text-xs sm:text-sm text-white/70">Trusted by teams</p>
-            <p class="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-white">8+</p>
-          </div>
-        </div>
+<main class="relative z-10">
+  <!-- Home -->
+  <section id="home" class="relative mx-auto flex min-h-[100svh] max-w-6xl items-center px-5 pb-20 pt-28 sm:px-8">
+    <div class="intro max-w-2xl">
+      <p class="font-mono text-[0.8rem] text-glow sm:text-base">
+        <span class="text-mist" aria-hidden="true">// </span>{{ profile.role }}, {{ profile.location }}
+      </p>
+      <h1 class="display mt-4 text-[clamp(2.6rem,6.2vw,4.75rem)] font-extrabold text-foam">Mohsin Ayaz</h1>
+      <p class="mt-6 max-w-[32rem] text-xl leading-relaxed text-foam/90 sm:text-[1.3rem]">{{ profile.intro }}</p>
+      <div class="mt-9 flex flex-wrap gap-3">
+        <a appMagnet href="#projects" class="btn btn-primary" (click)="goTo($event, 'projects')"><span>See projects</span><svg class="btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
+        <a appMagnet [href]="profile.cv" target="_blank" rel="noopener" class="btn btn-quiet"><span>Download CV</span><svg class="btn-icon is-down" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg></a>
       </div>
-
-      <div class="relative grid place-items-center hidden lg:grid">
-        <div class="absolute -right-8 top-10 h-32 sm:h-40 w-32 sm:w-40 rounded-full bg-[#ff4d7e]/20 blur-3xl"></div>
-        <div class="absolute -left-10 bottom-10 h-28 sm:h-36 w-28 sm:w-36 rounded-full bg-[#5f75ff]/20 blur-3xl"></div>
-        <div class="relative max-w-[420px] w-full rounded-[32px] sm:rounded-[42px] border border-white/10 bg-white/10 shadow-[0_40px_90px_rgba(0,0,0,0.28)] backdrop-blur-xl p-3 sm:p-4">
-          <div class="rounded-[24px] sm:rounded-[34px] overflow-hidden border border-white/15 bg-white/5">
-            <img
-              src="/picture4.png"
-              alt="Mohsin Ayaz"
-              class="h-[280px] sm:h-[420px] w-full object-cover"
-            />
-          </div>
-          <div class="mt-4 sm:mt-6 rounded-[20px] sm:rounded-[28px] bg-white/10 border border-white/10 p-4 sm:p-5 backdrop-blur-md shadow-inner">
-            <p class="text-xs sm:text-sm uppercase tracking-[0.3em] text-white/70">Focused on</p>
-            <div class="mt-3 sm:mt-4 grid grid-cols-2 gap-2 sm:gap-3">
-              <span class="rounded-xl sm:rounded-2xl border border-white/15 bg-white/10 px-3 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm text-white/90">Angular</span>
-              <span class="rounded-xl sm:rounded-2xl border border-white/15 bg-white/10 px-3 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm text-white/90">React</span>
-              <span class="rounded-xl sm:rounded-2xl border border-white/15 bg-white/10 px-3 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm text-white/90">Vue</span>
-              <span class="rounded-xl sm:rounded-2xl border border-white/15 bg-white/10 px-3 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm text-white/90">TypeScript</span>
-            </div>
-          </div>
-          <div class="absolute -top-6 sm:-top-8 right-3 sm:right-6 rounded-full border border-white/15 bg-[#ff4d7e]/20 px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-semibold text-white shadow-[0_16px_40px_rgba(255,77,126,0.18)]">
-            Trusted by product teams
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- About Section -->
-<section id="about" class="relative overflow-x-hidden py-12 md:py-20 px-4 md:px-6 bg-gradient-to-b from-white via-blue-50 to-white text-gray-800 w-full">
-  <div class="max-w-6xl mx-auto">
-    <h2 class="text-3xl sm:text-4xl md:text-5xl font-bold text-center mb-10 md:mb-16 text-blue-600" data-aos="fade-up">
-      About Me
-    </h2>
-    <div
-      class="grid grid-cols-1 lg:grid-cols-2 gap-8 md:gap-12 items-center"
-      data-aos="fade-right"
-    >
-      <!-- Profile Image -->
-      <div class="flex justify-center lg:justify-end" data-aos="fade-right">
-        <div class="relative w-full max-w-sm lg:max-w-md">
-          <div class="absolute inset-0 bg-gradient-to-br from-blue-400 to-blue-600 rounded-2xl md:rounded-3xl blur-xl opacity-30"></div>
-          <img
-            src="/laptop.jpeg"
-            alt="Profile Picture"
-            class="relative rounded-2xl md:rounded-3xl w-full shadow-lg md:shadow-2xl object-cover border-3 md:border-4 border-blue-100"
-          />
-        </div>
-      </div>
-      <!-- About Content -->
-      <div
-        class="flex flex-col justify-center"
-        data-aos="fade-left"
-        data-aos-delay="200"
-      >
-        <div class="space-y-4 md:space-y-6">
-          <p class="text-base md:text-lg leading-relaxed text-gray-700">
-            I am a passionate <span class="font-semibold text-blue-600">Frontend Developer</span> with expertise in crafting
-            modern, dynamic, and responsive web applications. With a strong
-            foundation in <span class="font-semibold">Angular, React, and Vue.js</span>, I specialize in building
-            user-friendly interfaces that deliver exceptional user experiences.
-          </p>
-          <p class="text-base md:text-lg leading-relaxed text-gray-700">
-            My toolkit includes <span class="font-semibold">TypeScript, JavaScript, Tailwind CSS</span>, and other
-            cutting-edge technologies, enabling me to bring designs to life with
-            precision and style. I take pride in creating clean, efficient, and
-            maintainable code.
-          </p>
-          <div class="pt-4 md:pt-6 flex flex-wrap gap-2 md:gap-3">
-            <span class="px-4 py-2 bg-blue-100 text-blue-700 rounded-full text-sm font-medium">Frontend Development</span>
-            <span class="px-4 py-2 bg-green-100 text-green-700 rounded-full text-sm font-medium">UI/UX Design</span>
-            <span class="px-4 py-2 bg-purple-100 text-purple-700 rounded-full text-sm font-medium">Web Applications</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- Projects Section -->
-<section id="projects" class="relative overflow-x-hidden py-12 md:py-20 px-4 md:px-6 bg-gray-50 text-gray-800 w-full">
-  <div class="max-w-6xl mx-auto">
-    <div class="text-center mb-10 md:mb-16" data-aos="fade-up">
-      <h2 class="text-3xl sm:text-4xl md:text-5xl font-bold mb-3 md:mb-4 text-green-600">
-        Featured Projects
-      </h2>
-      <p class="text-base md:text-lg text-gray-600">Showcasing my best work and technical expertise</p>
-    </div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-      <div
-        class="group bg-gradient-to-br from-blue-400 to-blue-600 text-white rounded-xl md:rounded-2xl shadow-lg overflow-hidden flex flex-col transform transition-all duration-300 hover:shadow-2xl hover:scale-105"
-        data-aos="zoom-in"
-      >
-        <div class="h-40 md:h-48 overflow-hidden bg-blue-500">
-          <img src="/Icplan.png" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" />
-        </div>
-        <div class="p-4 md:p-6 flex flex-col flex-1">
-          <h3 class="text-xl md:text-2xl font-bold mb-2">ICPlan</h3>
-          <p class="text-xs md:text-sm text-blue-100 mb-3 md:mb-4 flex-1">
-            ● Facilitated communication planning for teams through streamlined activity plotting and real-time updates.
-            ● Designed templates, protected file storage, and robust communication features for enhanced collaboration
-          </p>
-          <a
-            href="https://www.icplan.com/"
-            target="_blank"
-            class="inline-flex items-center text-white hover:text-blue-200 transition-colors font-semibold mt-auto"
-          >
-            Live Demo <i class="fas fa-external-link-alt ml-2 text-sm"></i>
-          </a>
-        </div>
-      </div>
-      <div
-        class="group bg-gradient-to-br from-green-400 to-green-600 text-white rounded-xl md:rounded-2xl shadow-lg overflow-hidden flex flex-col transform transition-all duration-300 hover:shadow-2xl hover:scale-105"
-        data-aos="zoom-in"
-        data-aos-delay="200"
-      >
-        <div class="h-40 md:h-48 overflow-hidden bg-green-500">
-          <img src="/vueQ&A.png" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" />
-        </div>
-        <div class="p-4 md:p-6 flex flex-col flex-1">
-          <h3 class="text-xl md:text-2xl font-bold mb-2">Vue Q&A App</h3>
-          <p class="text-xs md:text-sm text-green-100 mb-3 md:mb-4 flex-1">
-            ● Developed a Vue 3 application integrated with Firebase, featuring dynamic five-question navigation.
-            ● Implemented real-time data fetching for an engaging user experience.
-          </p>
-          <a
-            href="https://vue-app-questions-and-answers.web.app/"
-            target="_blank"
-            class="inline-flex items-center text-white hover:text-green-200 transition-colors font-semibold mt-auto"
-          >
-            Live Demo <i class="fas fa-external-link-alt ml-2 text-sm"></i>
-          </a>
-        </div>
-      </div>
-      <div
-        class="group bg-gradient-to-br from-purple-400 to-purple-600 text-white rounded-xl md:rounded-2xl shadow-lg overflow-hidden flex flex-col transform transition-all duration-300 hover:shadow-2xl hover:scale-105"
-        data-aos="zoom-in"
-        data-aos-delay="400"
-      >
-        <div class="h-40 md:h-48 overflow-hidden bg-purple-500">
-          <img src="/prime-event.png" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" />
-        </div>
-        <div class="p-4 md:p-6 flex flex-col flex-1">
-          <h3 class="text-xl md:text-2xl font-bold mb-2">Prime Event Personnel</h3>
-          <p class="text-xs md:text-sm text-purple-100 mb-3 md:mb-4 flex-1">
-            ● Built a web platform for event industries to manage job postings and applications.
-            ● Utilized React, Tailwind CSS, Formik, Yup, and Firebase for robust data management.
-          </p>
-          <a
-            href="https://prime-event-personnel.web.app/"
-            target="_blank"
-            class="inline-flex items-center text-white hover:text-purple-200 transition-colors font-semibold mt-auto"
-          >
-            Live Demo <i class="fas fa-external-link-alt ml-2 text-sm"></i>
-          </a>
-        </div>
-      </div>
-      <div
-        class="group bg-gradient-to-br from-red-400 to-red-600 text-white rounded-xl md:rounded-2xl shadow-lg overflow-hidden flex flex-col transform transition-all duration-300 hover:shadow-2xl hover:scale-105"
-        data-aos="zoom-in"
-      >
-        <div class="h-40 md:h-48 overflow-hidden bg-red-500">
-          <img src="/online-cv-rocks.png" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" />
-        </div>
-        <div class="p-4 md:p-6 flex flex-col flex-1">
-          <h3 class="text-xl md:text-2xl font-bold mb-2">Online CV Rocks</h3>
-          <p class="text-xs md:text-sm text-red-100 mb-3 md:mb-4 flex-1">
-            ● Built a SaaS resume platform using Vue.js, Firebase, and Vuetify with SSO authentication.
-            ● Implemented dashboard and public profile pages for users to manage resume data.
-          </p>
-          <a
-            href="https://dev-my.onlinecv.rocks/"
-            target="_blank"
-            class="inline-flex items-center text-white hover:text-red-200 transition-colors font-semibold mt-auto"
-          >
-            Live Demo <i class="fas fa-external-link-alt ml-2 text-sm"></i>
-          </a>
-        </div>
-      </div>
-      <div
-        class="group bg-gradient-to-br from-yellow-400 to-yellow-600 text-white rounded-xl md:rounded-2xl shadow-lg overflow-hidden flex flex-col transform transition-all duration-300 hover:shadow-2xl hover:scale-105"
-        data-aos="zoom-in"
-      >
-        <div class="h-40 md:h-48 overflow-hidden bg-yellow-500">
-          <img src="/create-notes.png" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" />
-        </div>
-        <div class="p-4 md:p-6 flex flex-col flex-1">
-          <h3 class="text-xl md:text-2xl font-bold mb-2">Create Notes</h3>
-          <p class="text-xs md:text-sm text-yellow-100 mb-3 md:mb-4 flex-1">
-            ● Developed a React-based sticky notes web application with an intuitive interface.
-            ● Implemented dynamic state management and persistent data storage.
-          </p>
-          <a
-            href="https://mohsinayaz.github.io/create-notes"
-            target="_blank"
-            class="inline-flex items-center text-white hover:text-yellow-200 transition-colors font-semibold mt-auto"
-          >
-            Live Demo <i class="fas fa-external-link-alt ml-2 text-sm"></i>
-          </a>
-        </div>
-      </div>
-      <div
-        class="group bg-gradient-to-br from-indigo-400 to-indigo-600 text-white rounded-xl md:rounded-2xl shadow-lg overflow-hidden flex flex-col transform transition-all duration-300 hover:shadow-2xl hover:scale-105"
-        data-aos="zoom-in"
-        data-aos-delay="200"
-      >
-        <div class="h-40 md:h-48 overflow-hidden bg-indigo-500">
-          <img src="/pulse-checker.png" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" />
-        </div>
-        <div class="p-4 md:p-6 flex flex-col flex-1">
-          <h3 class="text-xl md:text-2xl font-bold mb-2">Pulse Checker</h3>
-          <p class="text-xs md:text-sm text-indigo-100 mb-3 md:mb-4 flex-1">
-            ● Collaborated on a real-time feedback application using Angular and NestJS.
-            ● Integrated WebSocket-based communication for low-latency live updates.
-          </p>
-          <a
-            href="https://pulsechecker.netlify.com"
-            target="_blank"
-            class="inline-flex items-center text-white hover:text-indigo-200 transition-colors font-semibold mt-auto"
-          >
-            Live Demo <i class="fas fa-external-link-alt ml-2 text-sm"></i>
-          </a>
-        </div>
-      </div>
-      <div
-        class="group bg-gradient-to-br from-teal-400 to-teal-600 text-white rounded-xl md:rounded-2xl shadow-lg overflow-hidden flex flex-col transform transition-all duration-300 hover:shadow-2xl hover:scale-105"
-        data-aos="zoom-in"
-        data-aos-delay="200"
-      >
-        <div class="h-40 md:h-48 overflow-hidden bg-teal-500">
-          <img src="/groves.png" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" />
-        </div>
-        <div class="p-4 md:p-6 flex flex-col flex-1">
-          <h3 class="text-xl md:text-2xl font-bold mb-2">Groves Restaurant</h3>
-          <p class="text-xs md:text-sm text-teal-100 mb-3 md:mb-4 flex-1">
-            ● Developed a full-stack restaurant management app with Angular 19 and Tailwind CSS.
-            ● Features include menu management, order tracking, and customer feedback system.
-          </p>
-          <a
-            href="https://groves-restaurant.netlify.app/"
-            target="_blank"
-            class="inline-flex items-center text-white hover:text-teal-200 transition-colors font-semibold mt-auto"
-          >
-            Live Demo <i class="fas fa-external-link-alt ml-2 text-sm"></i>
-          </a>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- Skills Section -->
-<section id="skills" class="relative overflow-x-hidden py-12 md:py-20 px-4 md:px-6 bg-white text-gray-800 w-full">
-  <div class="max-w-6xl mx-auto">
-    <div class="text-center mb-10 md:mb-16" data-aos="fade-up">
-      <h2 class="text-3xl sm:text-4xl md:text-5xl font-bold mb-3 md:mb-4 text-purple-600">Skills & Technologies</h2>
-      <p class="text-base md:text-lg text-gray-600">My technical expertise across various frontend technologies</p>
-    </div>
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 md:gap-12">
-      <div data-aos="fade-right">
-        <h3 class="text-2xl md:text-3xl font-bold mb-4 md:mb-6 text-purple-600">Frontend Technologies</h3>
-        <div class="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
-          <div class="group bg-gradient-to-br from-blue-400 to-blue-600 text-white p-4 md:p-6 rounded-lg md:rounded-xl shadow-lg transform transition-all duration-300 hover:shadow-2xl hover:scale-105 flex flex-col items-center justify-center text-center cursor-pointer">
-            <img src="/angular.png" alt="Angular" class="h-12 md:h-16 w-12 md:w-16 mb-2 md:mb-3 group-hover:drop-shadow-lg transition-all" />
-            <p class="font-bold text-xs md:text-sm">Angular</p>
-          </div>
-          <div class="group bg-gradient-to-br from-green-400 to-green-600 text-white p-4 md:p-6 rounded-lg md:rounded-xl shadow-lg transform transition-all duration-300 hover:shadow-2xl hover:scale-105 flex flex-col items-center justify-center text-center cursor-pointer">
-            <img src="/react.png" alt="React" class="h-12 md:h-16 w-12 md:w-16 mb-2 md:mb-3 group-hover:drop-shadow-lg transition-all" />
-            <p class="font-bold text-xs md:text-sm">React</p>
-          </div>
-          <div class="group bg-gradient-to-br from-purple-400 to-purple-600 text-white p-4 md:p-6 rounded-lg md:rounded-xl shadow-lg transform transition-all duration-300 hover:shadow-2xl hover:scale-105 flex flex-col items-center justify-center text-center cursor-pointer">
-            <img src="/vue.png" alt="Vue.js" class="h-12 md:h-16 w-12 md:w-16 mb-2 md:mb-3 group-hover:drop-shadow-lg transition-all" />
-            <p class="font-bold text-xs md:text-sm">Vue.js</p>
-          </div>
-          <div class="group bg-gradient-to-br from-red-400 to-red-600 text-white p-4 md:p-6 rounded-lg md:rounded-xl shadow-lg transform transition-all duration-300 hover:shadow-2xl hover:scale-105 flex flex-col items-center justify-center text-center cursor-pointer">
-            <img src="/ts.png" alt="TypeScript" class="h-12 md:h-16 w-12 md:w-16 mb-2 md:mb-3 group-hover:drop-shadow-lg transition-all" />
-            <p class="font-bold text-xs md:text-sm">TypeScript</p>
-          </div>
-          <div class="group bg-gradient-to-br from-indigo-400 to-indigo-600 text-white p-4 md:p-6 rounded-lg md:rounded-xl shadow-lg transform transition-all duration-300 hover:shadow-2xl hover:scale-105 flex flex-col items-center justify-center text-center cursor-pointer">
-            <img src="/js.png" alt="JavaScript" class="h-12 md:h-16 w-12 md:w-16 mb-2 md:mb-3 group-hover:drop-shadow-lg transition-all" />
-            <p class="font-bold text-xs md:text-sm">JavaScript (ES6+)</p>
-          </div>
-          <div class="group bg-gradient-to-br from-teal-400 to-teal-600 text-white p-4 md:p-6 rounded-lg md:rounded-xl shadow-lg transform transition-all duration-300 hover:shadow-2xl hover:scale-105 flex flex-col items-center justify-center text-center cursor-pointer">
-            <img src="/html.png" alt="HTML" class="h-12 md:h-16 w-12 md:w-16 mb-2 md:mb-3 group-hover:drop-shadow-lg transition-all" />
-            <p class="font-bold text-xs md:text-sm">HTML5</p>
-          </div>
-          <div class="group bg-gradient-to-br from-pink-400 to-pink-600 text-white p-4 md:p-6 rounded-lg md:rounded-xl shadow-lg transform transition-all duration-300 hover:shadow-2xl hover:scale-105 flex flex-col items-center justify-center text-center cursor-pointer">
-            <img src="/css.png" alt="CSS" class="h-12 md:h-16 w-12 md:w-16 mb-2 md:mb-3 group-hover:drop-shadow-lg transition-all" />
-            <p class="font-bold text-xs md:text-sm">CSS/SCSS</p>
-          </div>
-          <div class="group bg-gradient-to-br from-yellow-400 to-yellow-600 text-white p-4 md:p-6 rounded-lg md:rounded-xl shadow-lg transform transition-all duration-300 hover:shadow-2xl hover:scale-105 flex flex-col items-center justify-center text-center cursor-pointer">
-            <img src="/tailwind.png" alt="Tailwind CSS" class="h-12 md:h-16 w-12 md:w-16 mb-2 md:mb-3 group-hover:drop-shadow-lg transition-all" />
-            <p class="font-bold text-xs md:text-sm">Tailwind CSS</p>
-          </div>
-        </div>
-      </div>
-
-      <div data-aos="fade-left">
-        <h3 class="text-2xl md:text-3xl font-bold mb-4 md:mb-6 text-purple-600">Frameworks & Tools</h3>
-        <div class="space-y-4 md:space-y-6">
-          <div class="bg-gray-50 p-4 md:p-6 rounded-lg md:rounded-xl">
-            <h4 class="text-lg md:text-xl font-semibold mb-2 md:mb-3 text-gray-800">Frameworks & Libraries</h4>
-            <div class="flex flex-wrap gap-1.5 md:gap-2">
-              <span class="px-2.5 py-1 md:px-3 md:py-1.5 bg-blue-100 text-blue-700 rounded-full text-xs md:text-sm font-medium">Angular Material</span>
-              <span class="px-2.5 py-1 md:px-3 md:py-1.5 bg-green-100 text-green-700 rounded-full text-xs md:text-sm font-medium">Vuetify</span>
-              <span class="px-2.5 py-1 md:px-3 md:py-1.5 bg-purple-100 text-purple-700 rounded-full text-xs md:text-sm font-medium">Ant Design</span>
-              <span class="px-2.5 py-1 md:px-3 md:py-1.5 bg-yellow-100 text-yellow-700 rounded-full text-xs md:text-sm font-medium">Bootstrap</span>
-              <span class="px-2.5 py-1 md:px-3 md:py-1.5 bg-orange-100 text-orange-700 rounded-full text-xs md:text-sm font-medium">Firebase</span>
-            </div>
-          </div>
-
-          <div class="bg-gray-50 p-4 md:p-6 rounded-lg md:rounded-xl">
-            <h4 class="text-lg md:text-xl font-semibold mb-2 md:mb-3 text-gray-800">Development Tools</h4>
-            <div class="flex flex-wrap gap-1.5 md:gap-2">
-              <span class="px-2.5 py-1 md:px-3 md:py-1.5 bg-red-100 text-red-700 rounded-full text-xs md:text-sm font-medium">Git</span>
-              <span class="px-2.5 py-1 md:px-3 md:py-1.5 bg-indigo-100 text-indigo-700 rounded-full text-xs md:text-sm font-medium">Browser Dev Tools</span>
-              <span class="px-2.5 py-1 md:px-3 md:py-1.5 bg-teal-100 text-teal-700 rounded-full text-xs md:text-sm font-medium">Agile Methodologies</span>
-              <span class="px-2.5 py-1 md:px-3 md:py-1.5 bg-pink-100 text-pink-700 rounded-full text-xs md:text-sm font-medium">Cursor AI</span>
-              <span class="px-2.5 py-1 md:px-3 md:py-1.5 bg-gray-100 text-gray-700 rounded-full text-xs md:text-sm font-medium">Chat GPT</span>
-            </div>
-          </div>
-
-          <div class="bg-gray-50 p-4 md:p-6 rounded-lg md:rounded-xl">
-            <h4 class="text-lg md:text-xl font-semibold mb-2 md:mb-3 text-gray-800">Soft Skills</h4>
-            <div class="flex flex-wrap gap-1.5 md:gap-2">
-              <span class="px-2.5 py-1 md:px-3 md:py-1.5 bg-emerald-100 text-emerald-700 rounded-full text-xs md:text-sm font-medium">Communication</span>
-              <span class="px-2.5 py-1 md:px-3 md:py-1.5 bg-cyan-100 text-cyan-700 rounded-full text-xs md:text-sm font-medium">Teamwork</span>
-              <span class="px-2.5 py-1 md:px-3 md:py-1.5 bg-violet-100 text-violet-700 rounded-full text-xs md:text-sm font-medium">Leadership</span>
-              <span class="px-2.5 py-1 md:px-3 md:py-1.5 bg-rose-100 text-rose-700 rounded-full text-xs md:text-sm font-medium">Mentoring</span>
-              <span class="px-2.5 py-1 md:px-3 md:py-1.5 bg-amber-100 text-amber-700 rounded-full text-xs md:text-sm font-medium">Conflict Resolution</span>
-              <span class="px-2.5 py-1 md:px-3 md:py-1.5 bg-lime-100 text-lime-700 rounded-full text-xs md:text-sm font-medium">Prioritization</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="open-source" class="relative overflow-x-hidden py-12 md:py-20 px-4 md:px-6 bg-gradient-to-r from-purple-500 to-indigo-600 text-white w-full">
-  <div class="max-w-6xl mx-auto">
-    <h2 class="text-3xl sm:text-4xl md:text-5xl font-bold text-center mb-10 md:mb-16" data-aos="fade-up">
-      Open Source Contributions
-    </h2>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-      <a
-        href="https://shehrozkhannn.github.io/ng-chatlist/"
-        target="_blank"
-        class="group p-6 md:p-8 bg-white/10 backdrop-blur-lg border border-white/30 rounded-lg md:rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 hover:bg-white/20 hover:border-white/50 transform hover:scale-105 hover:-translate-y-2"
-        data-aos="zoom-in"
-      >
-        <div class="flex items-center mb-3 md:mb-4">
-          <i class="fas fa-cube text-xl md:text-2xl text-purple-200 mr-2 md:mr-3"></i>
-          <h3 class="text-lg md:text-2xl font-bold">Ng Chat List</h3>
-        </div>
-        <p class="text-sm md:text-base text-white/80 mb-3 md:mb-4">Contributed to a chat-based Angular application with real-time messaging features.</p>
-        <span class="inline-flex items-center text-purple-200 group-hover:text-white transition-colors">
-          View Project <i class="fas fa-arrow-right ml-2"></i>
-        </span>
-      </a>
-      <a
-        href="https://ahsanayaz.github.io/ngx-device-detector/"
-        target="_blank"
-        class="group p-6 md:p-8 bg-white/10 backdrop-blur-lg border border-white/30 rounded-lg md:rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 hover:bg-white/20 hover:border-white/50 transform hover:scale-105 hover:-translate-y-2"
-        data-aos="zoom-in"
-        data-aos-delay="100"
-      >
-        <div class="flex items-center mb-3 md:mb-4">
-          <i class="fas fa-cube text-xl md:text-2xl text-indigo-200 mr-2 md:mr-3"></i>
-          <h3 class="text-lg md:text-2xl font-bold">ngx-device-detector</h3>
-        </div>
-        <p class="text-sm md:text-base text-white/80 mb-3 md:mb-4">Angular library recognized by Google Developer Experts for device detection.</p>
-        <span class="inline-flex items-center text-purple-200 group-hover:text-white transition-colors">
-          View Project <i class="fas fa-arrow-right ml-2"></i>
-        </span>
-      </a>
-      <a
-        href="https://iomechs.github.io/angular-year-calendar/demo/"
-        target="_blank"
-        class="group p-6 md:p-8 bg-white/10 backdrop-blur-lg border border-white/30 rounded-lg md:rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 hover:bg-white/20 hover:border-white/50 transform hover:scale-105 hover:-translate-y-2"
-        data-aos="zoom-in"
-        data-aos-delay="200"
-      >
-        <div class="flex items-center mb-3 md:mb-4">
-          <i class="fas fa-cube text-xl md:text-2xl text-blue-200 mr-2 md:mr-3"></i>
-          <h3 class="text-lg md:text-2xl font-bold">Angular Year Calendar</h3>
-        </div>
-        <p class="text-sm md:text-base text-white/80 mb-3 md:mb-4">Angular Year Calendar library with date-fns and CDK integration.</p>
-        <span class="inline-flex items-center text-purple-200 group-hover:text-white transition-colors">
-          View Project <i class="fas fa-arrow-right ml-2"></i>
-        </span>
-      </a>
-      <a
-        href="https://hacktoberfest.com/"
-        target="_blank"
-        class="group p-6 md:p-8 bg-white/10 backdrop-blur-lg border border-white/30 rounded-lg md:rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 hover:bg-white/20 hover:border-white/50 transform hover:scale-105 hover:-translate-y-2"
-        data-aos="zoom-in"
-        data-aos-delay="300"
-      >
-        <div class="flex items-center mb-3 md:mb-4">
-          <i class="fas fa-code-branch text-xl md:text-2xl text-green-200 mr-2 md:mr-3"></i>
-          <h3 class="text-lg md:text-2xl font-bold">Hacktoberfest</h3>
-        </div>
-        <p class="text-sm md:text-base text-white/80 mb-3 md:mb-4">Active contributor to open-source projects through Hacktoberfest (2019-2024), promoting collaboration and community-driven development.</p>
-        <span class="inline-flex items-center text-purple-200 group-hover:text-white transition-colors">
-          Learn More <i class="fas fa-arrow-right ml-2"></i>
-        </span>
-      </a>
-    </div>
-  </div>
-</section>
-<!-- Experience Section -->
-<section id="experience" class="relative overflow-x-hidden py-12 md:py-20 px-4 md:px-6 bg-gradient-to-b from-gray-50 to-white text-gray-800 w-full">
-  <div class="max-w-6xl mx-auto">
-    <div class="text-center mb-10 md:mb-16" data-aos="fade-up">
-      <h2 class="text-3xl sm:text-4xl md:text-5xl font-bold mb-3 md:mb-4 text-blue-600">Professional Experience</h2>
-      <p class="text-base md:text-lg text-gray-600">My journey in software development and engineering</p>
-    </div>
-    <div class="space-y-6 md:space-y-8">
-      <div
-        class="relative pl-4 sm:pl-8 border-l-4 border-purple-500"
-        data-aos="fade-right"
-      >
-        <div class="absolute w-3 h-3 sm:w-4 sm:h-4 bg-purple-500 rounded-full top-0 left-0 transform -translate-x-2 sm:-translate-x-2.5 -translate-y-0.5 shadow-lg"></div>
-        <div class="bg-white rounded-lg md:rounded-xl shadow-lg p-4 md:p-8 hover:shadow-xl transition-all duration-300">
-          <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-3 md:gap-0 mb-3 md:mb-0">
-            <div>
-              <h3 class="text-2xl md:text-3xl font-bold text-purple-600 mb-1 md:mb-2">Frontend Developer</h3>
-              <p class="text-base md:text-lg text-gray-600 flex items-center gap-2">
-                <i class="fas fa-building text-purple-500 text-sm md:text-base"></i>
-                Centricdxb
-              </p>
-              <p class="text-xs md:text-sm text-gray-500 flex items-center gap-2 mt-1">
-                <i class="fas fa-calendar text-purple-500 text-sm"></i>
-                June 2025 - Present
-              </p>
-            </div>
-            <span class="px-3 md:px-4 py-1.5 md:py-2 bg-purple-100 text-purple-700 rounded-full text-xs md:text-sm font-semibold self-start md:self-auto">Current</span>
-          </div>
-          <ul class="list-disc mt-6 pl-6 space-y-2 text-gray-700">
-            <li>Developed and maintained scalable web applications using Angular and React, ensuring high performance and cross-browser compatibility</li>
-            <li>Implemented modern UI components with Ant Design (React), improving usability and overall user experience</li>
-            <li>Customized and optimized front-end templates in Pimcore (Twig language) for dynamic content management solutions</li>
-            <li>Collaborated with cross-functional teams (designers, backend developers, QA) to deliver high-quality, client-focused solutions on time</li>
-          </ul>
-        </div>
-      </div>
-      <div
-        class="relative pl-4 sm:pl-8 border-l-4 border-indigo-500"
-        data-aos="fade-right"
-        data-aos-delay="50"
-      >
-        <div class="absolute w-3 h-3 sm:w-4 sm:h-4 bg-indigo-500 rounded-full top-0 left-0 transform -translate-x-2 sm:-translate-x-2.5 -translate-y-0.5 shadow-lg"></div>
-        <div class="bg-white rounded-lg md:rounded-xl shadow-lg p-4 md:p-8 hover:shadow-xl transition-all duration-300">
-          <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-3 md:gap-0 mb-3 md:mb-0">
-            <div>
-              <h3 class="text-2xl md:text-3xl font-bold text-indigo-600 mb-1 md:mb-2">Frontend Developer</h3>
-              <p class="text-base md:text-lg text-gray-600 flex items-center gap-2">
-                <i class="fas fa-building text-indigo-500 text-sm md:text-base"></i>
-                NexTech Solutions
-              </p>
-              <p class="text-xs md:text-sm text-gray-500 flex items-center gap-2 mt-1">
-                <i class="fas fa-calendar text-indigo-500 text-sm"></i>
-                April 2025 - May 2025
-              </p>
-            </div>
-            <span class="px-3 md:px-4 py-1.5 md:py-2 bg-indigo-100 text-indigo-700 rounded-full text-xs md:text-sm font-semibold self-start md:self-auto">2 months</span>
-          </div>
-          <ul class="list-disc mt-6 pl-6 space-y-2 text-gray-700">
-            <li>Developed and customized websites using WordPress, implementing themes and plugins as per client requirements</li>
-            <li>Built responsive layouts with HTML, CSS, and JavaScript, ensuring cross-browser compatibility and smooth user experience</li>
-          </ul>
-        </div>
-      </div>
-      <div
-        class="relative pl-4 sm:pl-8 border-l-4 border-pink-500"
-        data-aos="fade-right"
-        data-aos-delay="75"
-      >
-        <div class="absolute w-3 h-3 sm:w-4 sm:h-4 bg-pink-500 rounded-full top-0 left-0 transform -translate-x-2 sm:-translate-x-2.5 -translate-y-0.5 shadow-lg"></div>
-        <div class="bg-white rounded-lg md:rounded-xl shadow-lg p-4 md:p-8 hover:shadow-xl transition-all duration-300">
-          <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-3 md:gap-0 mb-3 md:mb-0">
-            <div>
-              <h3 class="text-2xl md:text-3xl font-bold text-pink-600 mb-1 md:mb-2">Freelance Frontend Developer</h3>
-              <p class="text-base md:text-lg text-gray-600 flex items-center gap-2">
-                <i class="fas fa-building text-pink-500 text-sm md:text-base"></i>
-                OnlineCVrocks (Client: Tobias Trusch)
-              </p>
-              <p class="text-xs md:text-sm text-gray-500 flex items-center gap-2 mt-1">
-                <i class="fas fa-calendar text-pink-500 text-sm"></i>
-                Jan 2025 - March 2025
-              </p>
-            </div>
-            <span class="px-3 md:px-4 py-1.5 md:py-2 bg-pink-100 text-pink-700 rounded-full text-xs md:text-sm font-semibold self-start md:self-auto">3 months</span>
-          </div>
-          <ul class="list-disc mt-6 pl-6 space-y-2 text-gray-700">
-            <li>Built responsive web application using Vue.js and Vuetify, ensuring a modern and user-friendly interface</li>
-            <li>Integrated Firebase Realtime Database to manage dynamic data updates efficiently</li>
-            <li>Implemented Google and LinkedIn Authentication using Firebase Authentication for secure and seamless user login</li>
-            <li>Collaborated directly with the client to gather requirements, deliver features, and ensure project success</li>
-          </ul>
-        </div>
-      </div>
-      <div
-        class="relative pl-4 sm:pl-8 border-l-4 border-blue-500"
-        data-aos="fade-right"
-        data-aos-delay="100"
-      >
-        <div class="absolute w-3 h-3 sm:w-4 sm:h-4 bg-blue-500 rounded-full top-0 left-0 transform -translate-x-2 sm:-translate-x-2.5 -translate-y-0.5 shadow-lg"></div>
-        <div class="bg-white rounded-lg md:rounded-xl shadow-lg p-4 md:p-8 hover:shadow-xl transition-all duration-300">
-          <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-3 md:gap-0 mb-3 md:mb-0">
-            <div>
-              <h3 class="text-2xl md:text-3xl font-bold text-blue-600 mb-1 md:mb-2">Software Engineer</h3>
-              <p class="text-base md:text-lg text-gray-600 flex items-center gap-2">
-                <i class="fas fa-building text-blue-500 text-sm md:text-base"></i>
-                Cluster Valley
-              </p>
-              <p class="text-xs md:text-sm text-gray-500 flex items-center gap-2 mt-1">
-                <i class="fas fa-calendar text-blue-500 text-sm"></i>
-                Sept 2021 - Nov 2024
-              </p>
-            </div>
-            <span class="px-3 md:px-4 py-1.5 md:py-2 bg-blue-100 text-blue-700 rounded-full text-xs md:text-sm font-semibold self-start md:self-auto">3 years 3 months</span>
-          </div>
-          <ul class="list-disc mt-6 pl-6 space-y-2 text-gray-700">
-            <li>Lead a team of two junior Angular developers, providing mentorship to achieve project milestones and maintain quality standards</li>
-            <li>Design and develop scalable frontend applications using the Angular framework, ensuring responsive and user-friendly interfaces</li>
-            <li>Collaborated with cross-functional teams to deliver projects on time and within scope</li>
-            <li>Implement best practices and coding standards, conduct code reviews, and optimize application performance</li>
-            <li>Participate in Agile ceremonies including sprint planning, daily stand-ups, sprint reviews</li>
-            <li>Implemented RESTful APIs and integrated frontend with backend services</li>
-          </ul>
-        </div>
-      </div>
-      <div
-        class="relative pl-4 sm:pl-8 border-l-4 border-green-500"
-        data-aos="fade-right"
-        data-aos-delay="100"
-      >
-        <div class="absolute w-3 h-3 sm:w-4 sm:h-4 bg-green-500 rounded-full top-0 left-0 transform -translate-x-2 sm:-translate-x-2.5 -translate-y-0.5 shadow-lg"></div>
-        <div class="bg-white rounded-lg md:rounded-xl shadow-lg p-4 md:p-8 hover:shadow-xl transition-all duration-300">
-          <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-3 md:gap-0 mb-3 md:mb-0">
-            <div>
-              <h3 class="text-2xl md:text-3xl font-bold text-green-600 mb-1 md:mb-2">Associate Software Engineer</h3>
-              <p class="text-base md:text-lg text-gray-600 flex items-center gap-2">
-                <i class="fas fa-building text-green-500 text-sm md:text-base"></i>
-                Iomechs
-              </p>
-              <p class="text-xs md:text-sm text-gray-500 flex items-center gap-2 mt-1">
-                <i class="fas fa-calendar text-green-500 text-sm"></i>
-                April 2019 - July 2021
-              </p>
-            </div>
-            <span class="px-3 md:px-4 py-1.5 md:py-2 bg-green-100 text-green-700 rounded-full text-xs md:text-sm font-semibold self-start md:self-auto">2 years 4 months</span>
-          </div>
-          <ul class="list-disc mt-6 pl-6 space-y-2 text-gray-700">
-            <li>Developed frontend components and features for large-scale applications primarily using Angular</li>
-            <li>Collaborated with UX/UI designers and backend developers to deliver integrated solutions</li>
-            <li>Implemented responsive design principles to ensure applications are mobile-friendly and accessible</li>
-            <li>Resolved technical issues and optimized application performance through efficient coding practices and debugging techniques</li>
-            <li>Utilized React.js for certain projects, demonstrating flexibility and proficiency across different frontend technologies</li>
-            <li>Utilized debugging tools to enhance the quality of delivered products</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- Education Section -->
-<section id="education" class="relative overflow-x-hidden py-12 md:py-20 px-4 md:px-6 bg-white text-gray-900 w-full">
-  <div class="max-w-6xl mx-auto">
-    <div class="text-center mb-10 md:mb-16" data-aos="fade-up">
-      <h2 class="text-3xl sm:text-4xl md:text-5xl font-bold mb-3 md:mb-4 text-indigo-600">Education</h2>
-      <p class="text-base md:text-lg text-gray-600">My educational background and qualifications</p>
-    </div>
-
-    <div class="max-w-4xl mx-auto">
-      <div class="bg-gradient-to-br from-indigo-50 to-white border border-gray-200 rounded-2xl md:rounded-3xl p-6 md:p-8 shadow-lg" data-aos="fade-up">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4 md:mb-6">
+      <!-- Room for the 3D editor on small screens; on large screens it floats beside the text. -->
+      <div #sceneAnchor class="mt-12 aspect-[10/7] w-full lg:hidden" aria-hidden="true"></div>
+      <dl class="mt-10 grid max-w-xl grid-cols-1 gap-x-8 gap-y-5 border-t border-line pt-6 sm:grid-cols-3 lg:mt-14">
+        @for (fact of facts; track fact.label) {
           <div>
-            <h3 class="text-2xl md:text-3xl font-bold text-gray-900">Advanced Diploma in Software Engineering</h3>
-            <p class="text-base md:text-lg text-gray-600 mt-1 md:mt-2">Aptech Learning, Shahrah-e-Faisal Centre</p>
+            <dd class="font-display text-lg font-bold text-foam">{{ fact.value }}</dd>
+            <dt class="text-[0.95rem] text-mist">{{ fact.label }}</dt>
           </div>
-          <span class="px-3 md:px-4 py-1.5 md:py-2 bg-indigo-100 text-indigo-700 rounded-full text-xs md:text-sm font-semibold self-start md:self-auto whitespace-nowrap">2015 - 2018</span>
-        </div>
-        <ul class="space-y-2 md:space-y-3 text-sm md:text-base text-gray-700 list-disc list-inside">
-          <li>Comprehensive training in software development fundamentals and programming concepts</li>
-          <li>Covered multiple programming languages, database management, and software engineering principles</li>
-          <li>Hands-on projects and practical assignments to build real-world development skills</li>
-          <li>Foundation for modern web development technologies and frameworks</li>
-        </ul>
-      </div>
+        }
+      </dl>
     </div>
-  </div>
-</section>
+    <a href="#about" class="scroll-cue" (click)="goTo($event, 'about')"><span>scroll</span><i aria-hidden="true"></i></a>
+  </section>
 
-<!-- Contact Section -->
-<section id="contact" class="py-12 md:py-20 px-4 md:px-6 bg-gradient-to-r from-green-400 via-emerald-500 to-green-600 text-white relative overflow-x-hidden w-full">
-  <!-- Background Pattern -->
-  <div class="absolute inset-0 opacity-10 pointer-events-none">
-    <div class="absolute top-0 left-0 w-64 sm:w-96 h-64 sm:h-96 bg-white rounded-full blur-3xl"></div>
-    <div class="absolute bottom-0 right-0 w-64 sm:w-96 h-64 sm:h-96 bg-white rounded-full blur-3xl"></div>
-  </div>
-  
-  <div class="max-w-4xl mx-auto relative z-10 text-center">
-    <h2 class="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 md:mb-6" data-aos="fade-up">Let's Work Together</h2>
-    <p class="text-base md:text-xl text-white/90 mb-8 md:mb-12" data-aos="fade-up" data-aos-delay="100">
-      I'm always interested in hearing about new projects and opportunities. If you'd like to get in touch, feel free to reach out!
-    </p>
-    <div class="flex flex-col sm:flex-row gap-4 md:gap-6 justify-center" data-aos="fade-up" data-aos-delay="200">
-      <a
-        href="mailto:mohsin.ayaz.dev@gmail.com"
-        class="inline-flex items-center justify-center px-6 md:px-8 py-3 md:py-4 bg-white text-green-600 font-bold rounded-full shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 text-sm md:text-base"
-      >
-        <i class="fas fa-envelope mr-2 text-sm md:text-base"></i>
-        Send Email
-      </a>
-      <a
-        href="https://www.linkedin.com/in/mohsinayaz/"
-        target="_blank"
-        class="inline-flex items-center justify-center px-6 md:px-8 py-3 md:py-4 border-2 border-white text-white font-bold rounded-full hover:bg-white/10 transform hover:scale-105 transition-all duration-300 text-sm md:text-base"
-      >
-        <i class="fab fa-linkedin mr-2 text-sm md:text-base"></i>
-        Connect on LinkedIn
-      </a>
-      <a
-        href="https://github.com/mohsinayaz"
-        target="_blank"
-        class="inline-flex items-center justify-center px-6 md:px-8 py-3 md:py-4 border-2 border-white text-white font-bold rounded-full hover:bg-white/10 transform hover:scale-105 transition-all duration-300 text-sm md:text-base"
-      >
-        <i class="fab fa-github mr-2 text-sm md:text-base"></i>
-        View GitHub
-      </a>
+  <!-- About: the text lights up word by word as it is scrolled through -->
+  <section id="about" class="mx-auto max-w-6xl px-5 py-24 sm:px-8 lg:py-40">
+    <div class="lg:ml-auto lg:max-w-[40rem]">
+      <div class="flex items-center gap-5" data-reveal>
+        <img
+          src="mohsin-ayaz.webp"
+          alt="Portrait of Mohsin Ayaz"
+          width="720"
+          height="720"
+          loading="lazy"
+          class="h-20 w-20 shrink-0 rounded-2xl border border-line object-cover object-top sm:h-24 sm:w-24"
+        />
+        <h2 class="section-title">Seven years on the frontend, most of them in Angular.</h2>
+      </div>
+      <div class="scrub-text mt-10 space-y-6" data-progress>
+        @for (paragraph of aboutWords; track $index) {
+          <p>
+            @for (item of paragraph; track $index) {
+              <span [style.--w]="item.at">{{ item.word }} </span>
+            }
+          </p>
+        }
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- Footer Section -->
-<footer class="bg-gray-900 text-white py-8 md:py-12 border-t border-gray-800 overflow-x-hidden w-full">
-  <div class="max-w-6xl mx-auto px-4">
-    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 md:gap-8 mb-6 md:mb-8">
-      <div>
-        <h3 class="text-xl md:text-2xl font-bold mb-3 md:mb-4 bg-gradient-to-r from-orange-500 to-pink-500 text-transparent bg-clip-text">Mohsin Ayaz</h3>
-        <p class="text-sm md:text-base text-gray-400">Frontend Engineer dedicated to building beautiful and functional web applications.</p>
+  <!-- Process: a pinned scroll story. The section is several screens tall; the cards fly past in depth as you scroll. -->
+  <section id="process" #process class="relative h-[440svh]" aria-labelledby="process-title">
+    <div class="sticky top-0 flex h-[100svh] flex-col justify-center overflow-hidden px-5 pt-16 sm:px-8">
+      <div class="mx-auto w-full max-w-6xl">
+        <p class="kicker">// process</p>
+        <h2 id="process-title" class="section-title max-w-2xl">How a project gets from brief to release</h2>
+        <div class="story-rail mt-6" aria-hidden="true"><span></span></div>
+        <ol class="deck mt-8">
+          @for (step of processSteps; track step.name) {
+            <li class="deck-card" [style.--i]="$index" [class.is-active]="stage() === $index" [attr.aria-current]="stage() === $index ? 'step' : null">
+              <p class="font-mono text-sm text-glow">step {{ $index + 1 }} of {{ processSteps.length }}: {{ step.name.toLowerCase() }}</p>
+              <h3 class="mt-3 font-display text-3xl font-bold tracking-tight text-foam sm:text-[2.6rem] sm:leading-[1.05]">{{ step.title }}</h3>
+              <p class="mt-4 max-w-xl text-lg text-foam/85">{{ step.text }}</p>
+            </li>
+          }
+        </ol>
       </div>
-      <div>
-        <h4 class="text-base md:text-lg font-semibold mb-3 md:mb-4">Quick Links</h4>
-        <ul class="space-y-1.5 md:space-y-2 text-sm md:text-base text-gray-400">
-          <li><a href="#about" class="hover:text-blue-400 transition-colors">About</a></li>
-          <li><a href="#projects" class="hover:text-blue-400 transition-colors">Projects</a></li>
-          <li><a href="#experience" class="hover:text-blue-400 transition-colors">Experience</a></li>
-          <li><a href="#education" class="hover:text-blue-400 transition-colors">Education</a></li>
-          <li><a href="#contact" class="hover:text-blue-400 transition-colors">Contact</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4 class="text-base md:text-lg font-semibold mb-3 md:mb-4">Connect</h4>
-        <div class="flex gap-3 md:gap-4">
-          <a
-            href="https://github.com/mohsinayaz"
-            target="_blank"
-            class="text-gray-400 hover:text-blue-400 transition-colors text-lg md:text-xl"
-            title="GitHub"
-          >
-            <i class="fab fa-github"></i>
-          </a>
-          <a
-            href="https://www.linkedin.com/in/mohsinayaz/"
-            target="_blank"
-            class="text-gray-400 hover:text-blue-400 transition-colors text-lg md:text-xl"
-            title="LinkedIn"
-          >
-            <i class="fab fa-linkedin"></i>
-          </a>
-          <a
-            href="mailto:mohsin.ayaz.dev@gmail.com"
-            class="text-gray-400 hover:text-green-400 transition-colors text-lg md:text-xl"
-            title="Email"
-          >
-            <i class="fas fa-envelope"></i>
-          </a>
+    </div>
+  </section>
+
+  <!-- Experience: a git history; the branch line fills as you scroll -->
+  <section id="experience" class="mx-auto max-w-6xl px-5 py-24 sm:px-8 lg:py-36">
+    <div class="lg:max-w-[39rem]">
+      <p class="kicker" data-reveal>// experience</p>
+      <h2 class="section-title" data-reveal>Experience</h2>
+      <p class="mt-3 font-mono text-sm text-mist" data-reveal><span class="text-glow">$</span> git log career</p>
+      <ol class="git mt-10" data-progress>
+        @for (role of roles; track role.company) {
+          <li class="git-commit" data-reveal>
+            <span class="git-dot" [class.is-head]="$first" aria-hidden="true"></span>
+            <p class="font-mono text-[0.82rem] text-mist">
+              <span class="text-hot">{{ $first ? 'HEAD' : 'HEAD~' + $index }}</span> &nbsp;{{ role.period }}
+            </p>
+            <h3 class="mt-1 font-display text-2xl font-bold tracking-tight text-foam">{{ role.title }}</h3>
+            <p class="text-glow">{{ role.company }}</p>
+            <ul class="mt-4 list-disc space-y-2 pl-5 text-foam/85 marker:text-line">
+              @for (point of role.points; track $index) {
+                <li>{{ point }}</li>
+              }
+            </ul>
+          </li>
+        }
+      </ol>
+    </div>
+  </section>
+
+  <!-- Projects: pinned on wide screens, where scrolling down moves the row sideways; a swipeable row on small ones -->
+  <section id="projects" #gallery class="gallery relative" aria-labelledby="projects-title">
+    <div class="gallery-pin">
+      <div class="mx-auto w-full max-w-6xl px-5 sm:px-8">
+        <p class="kicker">// projects</p>
+        <div class="flex items-end justify-between gap-6">
+          <h2 id="projects-title" class="section-title">Projects</h2>
+          <p class="gallery-count" aria-hidden="true"><b #galleryCount>1 / {{ projects.length }}</b></p>
         </div>
+        <p class="mt-3 max-w-2xl text-mist">Client products and personal builds across Angular, React and Vue. Each window opens the live site.</p>
+        <div class="gallery-meter" aria-hidden="true"><span></span></div>
+      </div>
+      <div #track class="gallery-track mt-8">
+        @for (project of projects; track project.name) {
+          <a appTilt [href]="project.url" target="_blank" rel="noopener" class="browser tilt spot group">
+            <div class="browser-bar">
+              <span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="browser-url">{{ host(project.url) }}</span>
+            </div>
+            <div class="aspect-[16/9] overflow-hidden bg-deep">
+              <img
+                [src]="project.image"
+                [alt]="'Screenshot of ' + project.name"
+                width="1280"
+                height="693"
+                loading="lazy"
+                class="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.04]"
+              />
+            </div>
+            <div class="tilt-lift p-6">
+              <h3 class="font-display text-2xl font-bold tracking-tight text-foam group-hover:text-glow">{{ project.name }}</h3>
+              <p class="mt-2 text-[1rem] text-foam/80">{{ project.summary }}</p>
+              <ul class="mt-4 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[0.8rem] text-hot" aria-label="Built with">
+                @for (tech of project.stack; track tech) {
+                  <li>{{ tech }}</li>
+                }
+              </ul>
+              <span class="sr-only">Opens in a new tab</span>
+            </div>
+          </a>
+        }
       </div>
     </div>
-    <div class="border-t border-gray-800 pt-6 md:pt-8 text-center text-gray-500 text-sm md:text-base">
-      <p>&copy; 2025 Mohsin Ayaz. All Rights Reserved.</p>
-      <p class="text-xs md:text-sm mt-1 md:mt-2">Designed & Built with <span class="text-red-500">♥</span> using Angular & Tailwind CSS</p>
+  </section>
+
+  <!-- Skills: two rows slide against each other with the scroll, then the full list -->
+  <section id="skills" class="py-24 lg:py-36">
+    <div class="marquee" data-progress aria-hidden="true">
+      @for (row of marquee; track $index) {
+        <div class="marquee-row" [class.is-reverse]="$odd">
+          @for (skill of row; track $index) {
+            <span>{{ skill }}</span>
+          }
+        </div>
+      }
     </div>
+    <div class="mx-auto mt-16 max-w-6xl px-5 sm:px-8">
+      <div class="lg:ml-auto lg:max-w-[38rem]">
+        <p class="kicker" data-reveal>// skills</p>
+        <h2 class="section-title" data-reveal>Skills</h2>
+        <dl class="mt-10 divide-y divide-line border-y border-line">
+          @for (group of skillGroups; track group.name) {
+            <div class="grid gap-2 py-5 sm:grid-cols-[10rem_1fr] sm:gap-6" data-reveal>
+              <dt class="font-display text-lg font-bold text-foam">{{ group.name }}</dt>
+              <dd>
+                <ul class="flex flex-wrap gap-2">
+                  @for (item of group.items; track item) {
+                    <li class="surface rounded-md px-2.5 py-1 font-mono text-[0.82rem] text-foam/90">{{ item }}</li>
+                  }
+                </ul>
+              </dd>
+            </div>
+          }
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- Open source and education -->
+  <section id="community" class="mx-auto max-w-6xl px-5 py-24 sm:px-8 lg:py-36">
+    <div class="lg:max-w-[39rem]">
+      <p class="kicker" data-reveal>// open source</p>
+      <h2 class="section-title" data-reveal>Open source</h2>
+      <ul class="mt-10 grid gap-4 sm:grid-cols-2">
+        @for (item of contributions; track item.name) {
+          <li appTilt class="spot surface rounded-2xl p-6" data-reveal>
+            <h3 class="font-display text-xl font-bold tracking-tight">
+              <a [href]="item.url" target="_blank" rel="noopener" class="text-link">{{ item.name }}</a>
+            </h3>
+            <p class="mt-2 text-[1rem] text-foam/80">{{ item.summary }}</p>
+          </li>
+        }
+      </ul>
+
+      <p class="kicker mt-24" data-reveal>// education</p>
+      <h2 class="section-title" data-reveal>Education</h2>
+      <div class="mt-8 border-l border-line pl-7 sm:pl-10" data-reveal>
+        <p class="font-mono text-[0.85rem] text-mist">{{ education.period }}</p>
+        <h3 class="mt-1 font-display text-2xl font-bold tracking-tight text-foam">{{ education.title }}</h3>
+        <p class="text-glow">{{ education.school }}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact -->
+  <section id="contact" class="mx-auto flex min-h-[100svh] max-w-6xl flex-col justify-center px-5 pb-16 pt-28 sm:px-8">
+    <div class="lg:max-w-[38rem]">
+      <p class="kicker" data-reveal>// contact</p>
+      <h2 class="display text-[clamp(2.3rem,5vw,4rem)] font-extrabold text-foam" data-reveal>Have a frontend role or project in mind?</h2>
+      <app-terminal class="mt-9 block" data-reveal />
+      <div class="mt-8 flex flex-wrap gap-3" data-reveal>
+        <a appMagnet [href]="'mailto:' + profile.email" class="btn btn-primary"><svg class="btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M4 8l8 6 8-6" /></svg><span>Send an email</span></a>
+        <a appMagnet [href]="profile.linkedin" target="_blank" rel="noopener" class="btn btn-quiet"><span>LinkedIn</span><svg class="btn-icon is-out" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L18 6M10 6h8v8" /></svg></a>
+        <a appMagnet [href]="profile.github" target="_blank" rel="noopener" class="btn btn-quiet"><span>GitHub</span><svg class="btn-icon is-out" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L18 6M10 6h8v8" /></svg></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="relative z-10 border-t border-line bg-ink/80 pb-8">
+  <div class="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-7 text-[0.95rem] text-mist sm:flex-row sm:justify-between sm:px-8">
+    <p>&copy; {{ year }} {{ profile.name }}</p>
+    <p>Built with Angular, Tailwind CSS and three.js</p>
+    <a href="#home" class="text-link" (click)="goTo($event, 'home')">Back to top</a>
   </div>
 </footer>
 
-<!-- Move to Top Button -->
-<button
-  *ngIf="showScrollButton"
-  (click)="scrollToTop()"
-  class="fixed bottom-4 md:bottom-5 right-4 md:right-5 bg-indigo-500 text-lg md:text-2xl text-white w-10 md:w-[40px] h-10 md:h-[40px] rounded-full shadow-lg hover:bg-indigo-600 transition-all z-40"
->
-  ↑
-</button>
+<!-- Ring that trails the pointer -->
+<div #cursorRing class="cursor-ring" aria-hidden="true"></div>
+
+<!-- Command palette -->
+@if (paletteOpen()) {
+  <div class="palette-backdrop" (click)="closePalette()">
+    <div class="palette" role="dialog" aria-modal="true" aria-label="Command palette" (click)="$event.stopPropagation()">
+      <input
+        #paletteInput
+        type="text"
+        class="palette-input"
+        placeholder="Type a command or section"
+        aria-label="Search commands"
+        autocomplete="off"
+        spellcheck="false"
+        [value]="query()"
+        (input)="onQuery(paletteInput.value)"
+        (keydown.arrowdown)="movePick($event, 1)"
+        (keydown.arrowup)="movePick($event, -1)"
+        (keydown.enter)="runCommand(commands()[picked()])"
+      />
+      <ul class="palette-list" role="listbox" aria-label="Commands">
+        @for (command of commands(); track command.label) {
+          <li
+            role="option"
+            [attr.aria-selected]="picked() === $index"
+            [class.is-picked]="picked() === $index"
+            (pointerenter)="picked.set($index)"
+            (click)="runCommand(command)"
+          >
+            <span>{{ command.label }}</span>
+            <span class="palette-kind">{{ command.hint }}</span>
+          </li>
+        } @empty {
+          <li class="palette-empty">No command matches "{{ query() }}".</li>
+        }
+      </ul>
+      <p class="palette-foot"><kbd>↑</kbd><kbd>↓</kbd> move <kbd>Enter</kbd> run <kbd>Esc</kbd> close</p>
+    </div>
+  </div>
+}
+
+<!-- Editor-style status bar: branch, the file for the current section, and how far down the page you are -->
+<div class="status-bar" aria-hidden="true">
+  <span class="status-branch">
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="4" cy="3" r="1.8" /><circle cx="4" cy="13" r="1.8" /><circle cx="12" cy="5" r="1.8" /><path d="M4 4.8v6.4M12 6.8c0 3-8 2-8 4.4" /></svg>
+    main
+  </span>
+  <span class="truncate">{{ activeFile() }}</span>
+  <span class="ml-auto hidden md:inline">tip: click the 3D keys</span>
+  <span class="hidden sm:inline">keys pressed <b>{{ keysPressed() }}</b></span>
+  <span>scroll <b #position>0%</b></span>
+</div>

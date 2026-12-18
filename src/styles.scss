@@ -1,20 +1,939 @@
-/* You can add global styles to this file, and also import other style files */
 @use "tailwindcss/base";
 @use "tailwindcss/components";
 @use "tailwindcss/utilities";
-@import "aos/dist/aos.css";
 
-/* Global overflow fixes */
-html, body {
-  overflow-x: hidden;
-  width: 100%;
+:root {
+  --ink: #0b0718;
+  --deep: #120c26;
+  --panel: rgba(22, 16, 46, 0.8);
+  --line: #2e2757;
+  --foam: #eef0ff;
+  --mist: #a3a3c9;
+  --glow: #45d6c8; /* teal, the editor's accent */
+  --hot: #ffb35c; /* amber */
+  --violet: #8b6cff;
+  --page: 0;
+  /* Shared easing: quick start, long soft landing. */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-* {
-  box-sizing: border-box;
+html {
+  overflow-x: clip;
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+  background: var(--ink);
 }
 
 body {
   margin: 0;
-  padding: 0;
+  color: var(--foam);
+  font-family: "Hanken Grotesk", system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--glow);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--hot);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Fixed layer behind the page: an indigo night, then the WebGL editor on top of it. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(75% 60% at 75% 35%, rgba(104, 76, 214, 0.34), transparent 62%),
+    radial-gradient(60% 45% at 10% 100%, rgba(69, 214, 200, 0.1), transparent 60%),
+    radial-gradient(45% 40% at 100% 100%, rgba(255, 179, 92, 0.08), transparent 60%),
+    linear-gradient(180deg, #0b0718 0%, #130c2b 55%, #0b0718 100%);
+}
+
+/* A soft light that follows the pointer (--px / --py are set from pointermove). */
+.backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(420px circle at var(--px, 70%) var(--py, 30%), rgba(139, 108, 255, 0.16), transparent 70%);
+}
+
+/* A faint blueprint grid, like an editor canvas. */
+.backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(139, 108, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(139, 108, 255, 0.07) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(80% 70% at 60% 40%, #000 20%, transparent 80%);
+}
+
+.backdrop canvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.backdrop canvas.is-ready {
+  opacity: 1;
+}
+
+.display {
+  font-family: "Bricolage Grotesque", "Hanken Grotesk", system-ui, sans-serif;
+  font-variation-settings: "opsz" 96;
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+}
+
+.section-title {
+  font-family: "Bricolage Grotesque", "Hanken Grotesk", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.9rem, 4vw, 3.1rem);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+/* Glass surfaces that carry text over the scene. */
+.surface {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  transition: border-color 0.3s ease, box-shadow 0.4s ease;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.page-progress {
+  height: 2px;
+  background: linear-gradient(90deg, var(--glow), var(--violet), var(--hot));
+  transform-origin: left;
+  transform: scaleX(var(--page));
+}
+
+.btn {
+  --bx: 0px;
+  --by: 0px;
+  --lift: 0px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 3rem;
+  padding: 0.7rem 1.5rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.975rem;
+  letter-spacing: 0.005em;
+  /* --bx / --by come from MagnetDirective; --lift is the hover rise. */
+  transform: translate3d(var(--bx), calc(var(--by) - var(--lift)), 0);
+  transition:
+    transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.15),
+    box-shadow 0.35s ease,
+    color 0.25s ease,
+    background-position 0.5s ease;
+}
+
+.btn:hover {
+  --lift: 3px;
+}
+
+.btn:active {
+  --lift: 0px;
+  transition-duration: 0.08s;
+  scale: 0.97;
+}
+
+/* A band of light that sweeps across on hover. */
+.btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.75s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.btn:hover::before {
+  transform: translateX(120%);
+}
+
+.btn-icon {
+  flex: none;
+  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.25, 1.3);
+}
+
+.btn:hover .btn-icon {
+  transform: translateX(4px);
+}
+
+.btn:hover .btn-icon.is-down {
+  transform: translateY(3px);
+}
+
+.btn:hover .btn-icon.is-out {
+  transform: translate(2px, -2px);
+}
+
+.btn-primary {
+  background: linear-gradient(120deg, #ffd27a 0%, #ffb35c 38%, #ff8a66 100%);
+  background-size: 160% 100%;
+  color: #24110a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 10px 26px -10px rgba(255, 150, 90, 0.75),
+    0 0 0 1px rgba(255, 190, 120, 0.35);
+}
+
+.btn-primary:hover {
+  background-position: 100% 0;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 18px 38px -12px rgba(255, 140, 90, 0.9),
+    0 0 0 1px rgba(255, 200, 140, 0.6);
+}
+
+/* Glass button with a gradient outline that lights up on hover. */
+.btn-quiet {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(rgba(18, 12, 38, 0.82), rgba(18, 12, 38, 0.82)) padding-box,
+    linear-gradient(120deg, #4b4090, #2e2757 50%, #4b4090) border-box;
+  color: var(--foam);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.btn-quiet::before {
+  background: linear-gradient(105deg, transparent 30%, rgba(69, 214, 200, 0.22) 50%, transparent 70%);
+}
+
+.btn-quiet:hover {
+  background:
+    linear-gradient(rgba(18, 12, 38, 0.82), rgba(18, 12, 38, 0.82)) padding-box,
+    linear-gradient(120deg, var(--glow), var(--violet) 50%, var(--hot)) border-box;
+  color: #fff;
+  box-shadow: 0 14px 34px -14px rgba(69, 214, 200, 0.55);
+}
+
+/* Header links: a line grows under the one you point at or are on. */
+.nav-link {
+  position: relative;
+}
+
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.2rem;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--glow), var(--hot));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.nav-link:hover::after,
+.nav-link[aria-current="true"]::after {
+  transform: scaleX(1);
+}
+
+/* Hero: the lines arrive one after another on load. */
+.intro > * {
+  animation: intro 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.intro > :nth-child(2) {
+  animation-delay: 0.1s;
+}
+
+.intro > :nth-child(3) {
+  animation-delay: 0.2s;
+}
+
+.intro > :nth-child(4) {
+  animation-delay: 0.3s;
+}
+
+.intro > :nth-child(n + 5) {
+  animation-delay: 0.42s;
+}
+
+@keyframes intro {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+    filter: blur(6px);
+  }
+}
+
+.scroll-cue {
+  position: absolute;
+  left: 50%;
+  bottom: 3.2rem;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  translate: -50% 0;
+  color: var(--mist);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  animation: intro 0.9s 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (min-width: 1024px) {
+  .scroll-cue {
+    display: flex;
+  }
+}
+
+.scroll-cue i {
+  position: relative;
+  width: 1px;
+  height: 2.4rem;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.scroll-cue i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--glow);
+  animation: cue 1.8s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+
+@keyframes cue {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+.text-link {
+  color: var(--glow);
+  text-decoration: underline;
+  text-decoration-color: rgba(69, 214, 200, 0.4);
+  text-underline-offset: 0.2em;
+}
+
+.text-link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* ---------- Scroll reveal: blocks fade and rise as they enter. --seen (0 to 1) comes from the scroll position. */
+[data-reveal] {
+  --seen: 1;
+  opacity: var(--seen);
+  transform: translate3d(0, calc((1 - var(--seen)) * 34px), 0) scale(calc(0.975 + var(--seen) * 0.025));
+  transform-origin: 50% 100%;
+}
+
+/* Small code-comment label above a section title. */
+.kicker {
+  margin-bottom: 0.6rem;
+  color: var(--glow);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.85rem;
+}
+
+/* ---------- About: words light up as the block crosses the screen. --p is the block's progress, --w the word's place. */
+.scrub-text {
+  font-size: clamp(1.2rem, 2.1vw, 1.5rem);
+  line-height: 1.55;
+  font-weight: 500;
+}
+
+.scrub-text span {
+  opacity: clamp(0.22, calc((var(--p, 1) * 1.25 - var(--w)) * 9), 1);
+}
+
+/* ---------- Process: a rail that fills and a deck of cards that fly past in depth. */
+.story-rail {
+  height: 3px;
+  max-width: 34rem;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.story-rail span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--glow), var(--hot));
+  transform-origin: left;
+  transform: scaleX(var(--story, 0));
+}
+
+.deck {
+  position: relative;
+  height: min(44svh, 22rem);
+  max-width: 40rem;
+  perspective: 1100px;
+}
+
+/* d is how far a card is from the one in front: positive is still behind, negative has passed. */
+.deck-card {
+  --d: calc(var(--i) - var(--card, 0));
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(1.4rem, 4vw, 2.5rem);
+  border-radius: 1.25rem;
+  border: 1px solid var(--line);
+  background: #16102e;
+  transform: translate3d(calc(max(var(--d), 0) * 22px), calc(max(var(--d), 0) * -20px + min(var(--d), 0) * -90px), calc(max(var(--d), 0) * -160px + min(var(--d), 0) * -420px))
+    rotateX(calc(min(var(--d), 0) * -22deg));
+  /* The card in front stays fully solid until it has lifted clear of the next one. */
+  opacity: clamp(0, calc(1 - max(var(--d) - 0.6, 0) * 0.42 + min(var(--d) + 0.3, 0) * 3.4), 1);
+  z-index: calc(10 - var(--i));
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+}
+
+.deck-card.is-active {
+  border-color: var(--glow);
+  box-shadow: 0 0 36px rgba(69, 214, 200, 0.18), 0 30px 80px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- Experience: git history. The teal line is the part of the branch already scrolled through. */
+.git {
+  position: relative;
+  padding-left: 2.25rem;
+}
+
+.git::before,
+.git::after {
+  content: "";
+  position: absolute;
+  left: 0.4rem;
+  top: 0.5rem;
+  bottom: 0;
+  width: 2px;
+  background: var(--line);
+}
+
+.git::after {
+  background: linear-gradient(180deg, var(--hot), var(--glow));
+  transform-origin: top;
+  transform: scaleY(var(--p, 1));
+}
+
+.git-commit {
+  position: relative;
+  padding-bottom: 3rem;
+}
+
+.git-commit:last-child {
+  padding-bottom: 0;
+}
+
+.git-dot {
+  position: absolute;
+  left: -2.3rem;
+  top: 0.3rem;
+  z-index: 1;
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  border: 3px solid var(--glow);
+  background: var(--ink);
+}
+
+.git-dot.is-head {
+  border-color: var(--hot);
+  box-shadow: 0 0 14px rgba(255, 179, 92, 0.7);
+}
+
+/* ---------- Projects: browser windows in a row. */
+.gallery-pin {
+  padding: 6rem 0;
+}
+
+.gallery-track {
+  display: flex;
+  gap: 1.5rem;
+  padding: 0.5rem 1.25rem 1.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.gallery-track::-webkit-scrollbar {
+  display: none;
+}
+
+/* Wide screens: the section is pinned and JavaScript slides the row as the page scrolls. */
+.gallery.is-pinned .gallery-pin {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100svh;
+  padding: 4.5rem 0 2.5rem;
+  overflow: hidden;
+}
+
+.gallery.is-pinned .gallery-track {
+  width: max-content;
+  overflow: visible;
+  padding-left: max(2rem, calc((100vw - 72rem) / 2 + 2rem));
+  padding-right: 12vw;
+  will-change: transform;
+}
+
+.browser {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: min(84vw, 27rem);
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid var(--line);
+  background: #16102e;
+  scroll-snap-align: center;
+}
+
+.browser-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  background: #1c1540;
+}
+
+.browser-dots {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.browser-dots i {
+  width: 0.62rem;
+  height: 0.62rem;
+  border-radius: 999px;
+  background: #ff6f61;
+}
+
+.browser-dots i:nth-child(2) {
+  background: var(--hot);
+}
+
+.browser-dots i:nth-child(3) {
+  background: var(--glow);
+}
+
+.browser-url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0.15rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(11, 7, 24, 0.6);
+  color: var(--mist);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.75rem;
+}
+
+/* How far through the row you are. */
+.gallery-count {
+  display: none;
+  color: var(--mist);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.9rem;
+}
+
+.gallery-count b {
+  color: var(--foam);
+  font-weight: 500;
+}
+
+.gallery-meter {
+  display: none;
+  height: 2px;
+  margin-top: 1.1rem;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.gallery-meter span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--glow), var(--hot));
+  transform-origin: left;
+  transform: scaleX(calc(1 / 7 + var(--gallery, 0) * 6 / 7));
+}
+
+.gallery.is-pinned .gallery-count,
+.gallery.is-pinned .gallery-meter {
+  display: block;
+}
+
+/* Project windows lean towards the pointer (see TiltDirective). */
+.tilt {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  transform: perspective(1100px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s ease, box-shadow 0.4s ease;
+}
+
+.tilt:hover {
+  border-color: var(--glow);
+  box-shadow: 0 0 34px rgba(69, 214, 200, 0.16);
+}
+
+.tilt .tilt-lift {
+  transform: translateZ(24px);
+}
+
+/* Cards with `.spot` get a highlight under the pointer (--mx / --my come from TiltDirective). */
+.spot {
+  position: relative;
+}
+
+.spot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(69, 214, 200, 0.16), transparent 70%);
+  transition: opacity 0.25s ease;
+}
+
+.spot:hover::after {
+  opacity: 1;
+}
+
+/* ---------- Skills marquee: two rows that slide against each other with the scroll. */
+.marquee {
+  display: grid;
+  gap: 0.6rem;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+.marquee-row {
+  display: flex;
+  gap: 2.5rem;
+  width: max-content;
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(2rem, 5.5vw, 4.25rem);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(139, 108, 255, 0.75);
+  transform: translate3d(calc(var(--p, 0.5) * -32%), 0, 0);
+}
+
+.marquee-row.is-reverse {
+  -webkit-text-stroke-color: rgba(69, 214, 200, 0.6);
+  transform: translate3d(calc(-36% + var(--p, 0.5) * 32%), 0, 0);
+}
+
+/* ---------- Contact terminal: a working prompt. */
+.terminal {
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid var(--line);
+  background: rgba(15, 10, 34, 0.94);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  cursor: text;
+}
+
+.terminal:focus-within {
+  border-color: var(--glow);
+  box-shadow: 0 0 30px rgba(69, 214, 200, 0.14);
+}
+
+.terminal-screen {
+  max-height: 15.5rem;
+  overflow-y: auto;
+  padding: 1rem 1.25rem 0.25rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.terminal-prompt {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 1.25rem 0.95rem;
+}
+
+.terminal-prompt input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--foam);
+  font: inherit;
+  caret-color: var(--glow);
+  outline: none;
+}
+
+.terminal-prompt input::placeholder {
+  color: #5d5a8a;
+}
+
+/* ---------- Command palette (Ctrl+K). */
+.palette-hint:hover kbd {
+  border-color: var(--glow);
+  color: var(--glow);
+}
+
+.palette-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.4rem 0.3rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--mist);
+  font-size: 0.85rem;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.palette-hint:hover {
+  border-color: var(--glow);
+  color: var(--foam);
+}
+
+kbd {
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 0.4rem;
+  background: #1c1540;
+  color: var(--foam);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.7rem;
+}
+
+.palette-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 14vh 1rem 0;
+  background: rgba(6, 3, 16, 0.66);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.palette {
+  width: min(100%, 34rem);
+  overflow: hidden;
+  border: 1px solid #453b80;
+  border-radius: 1rem;
+  background: #150f30;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6), 0 0 40px rgba(139, 108, 255, 0.2);
+  animation: palette-in 0.16s ease-out;
+}
+
+@keyframes palette-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+
+.palette-input {
+  width: 100%;
+  padding: 1rem 1.2rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--foam);
+  font-size: 1.05rem;
+  outline: none;
+}
+
+.palette-input::placeholder {
+  color: #6f6c9c;
+}
+
+.palette-list {
+  max-height: 20rem;
+  overflow-y: auto;
+  padding: 0.4rem;
+}
+
+.palette-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+
+.palette-list li.is-picked {
+  background: rgba(69, 214, 200, 0.14);
+  color: var(--glow);
+}
+
+.palette-kind {
+  color: var(--mist);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+}
+
+.palette-list .palette-empty {
+  color: var(--mist);
+  cursor: default;
+}
+
+.palette-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1rem;
+  border-top: 1px solid var(--line);
+  color: var(--mist);
+  font-size: 0.78rem;
+}
+
+.palette-foot kbd:not(:first-child) {
+  margin-left: 0.5rem;
+}
+
+.palette-foot kbd + kbd {
+  margin-left: 0;
+}
+
+/* ---------- Ring that trails the pointer and grows over clickable things. */
+.cursor-ring {
+  position: fixed;
+  left: -17px;
+  top: -17px;
+  z-index: 70;
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid rgba(69, 214, 200, 0.75);
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  scale: 1;
+  transition: opacity 0.3s ease, scale 0.35s var(--ease), border-color 0.3s ease, background-color 0.3s ease;
+}
+
+.cursor-ring.is-on {
+  opacity: 1;
+}
+
+.cursor-ring.is-over {
+  scale: 1.7;
+  border-color: rgba(255, 179, 92, 0.9);
+  background: rgba(255, 179, 92, 0.1);
+}
+
+/* ---------- Editor-style status bar pinned to the bottom of the window. */
+.status-bar {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  height: 1.7rem;
+  padding-right: 0.9rem;
+  border-top: 1px solid var(--line);
+  background: #150f30;
+  color: var(--mist);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+}
+
+.status-bar b {
+  display: inline-block;
+  min-width: 2.6em;
+  color: var(--foam);
+  font-weight: 500;
+}
+
+.status-branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  align-self: stretch;
+  padding: 0 0.8rem;
+  background: var(--glow);
+  color: #06201d;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .scrub-text span {
+    opacity: 1;
+  }
+
+  .marquee-row,
+  .marquee-row.is-reverse {
+    transform: none;
+  }
+
+  .palette,
+  .intro > *,
+  .scroll-cue,
+  .scroll-cue i::after {
+    animation: none;
+  }
+
+  .btn,
+  .btn::before,
+  .btn-icon,
+  .nav-link::after {
+    transition: none;
+  }
+
+  .backdrop canvas,
+  .tilt {
+    transition: none;
+  }
 }
